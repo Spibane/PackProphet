@@ -169,6 +169,7 @@ public class SyncTransportTests
     [InlineData("22001", PushOutcome.TooLarge)]
     [InlineData("53400", PushOutcome.TooFast)]
     [InlineData("55000", PushOutcome.AlreadyThere)]
+    [InlineData("23505", PushOutcome.AlreadyThere)]
     public async Task Each_refusal_from_the_database_is_told_apart(string sqlState, PushOutcome expected)
     {
         // Matched on SQLSTATE, never on the message: the wording in db/sync.sql is for a human
@@ -190,6 +191,22 @@ public class SyncTransportTests
 
         Assert.NotEqual(PushOutcome.Stored, result.Outcome);
     }
+
+    [Theory]
+    [InlineData(429, "Too many requests")]
+    [InlineData(403, "refused this app")]
+    [InlineData(503, "having trouble")]
+    public async Task A_push_refused_by_the_host_says_what_the_host_said(int status, string expected)
+    {
+        var result = await Transport((HttpStatusCode)status, "{}").PushAsync(Keys, Blob, "device", 1);
+
+        Assert.Equal(PushOutcome.Rejected, result.Outcome);
+        Assert.Contains(expected, result.Reason);
+    }
+
+    [Fact]
+    public async Task A_delete_the_host_refused_is_not_reported_as_done() =>
+        Assert.False(await Transport(HttpStatusCode.ServiceUnavailable, "{}").ForgetAsync(Keys));
 
     [Fact]
     public async Task A_first_push_says_it_expects_no_document()

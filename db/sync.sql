@@ -194,6 +194,10 @@ begin
             raise exception 'document no longer exists' using errcode = 'P0002';
         end if;
 
+        -- Creations take turns, so two at once cannot both count 49 and both insert. Held to the
+        -- end of this call; edits to existing documents never reach this line.
+        perform pg_advisory_xact_lock(hashtext('public.sync_docs:create'));
+
         if (select count(*) from public.sync_docs) >= max_docs then
             raise exception 'the host is holding as many collections as it will'
                 using errcode = '53400';

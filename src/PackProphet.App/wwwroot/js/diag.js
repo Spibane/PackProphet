@@ -158,9 +158,15 @@
                    ' before this, from the browser rather than from this page',
                    'The last of them:\n' + report);
         }
-        addRow(kind, msg, extra);
+        return addRow(kind, msg, extra);
     }
 
+    // Past this, rows are counted rather than added: a .NET error repeating on every render goes
+    // through console.error, not guard, so nothing else collapses it.
+    const MAX_ROWS = 50;
+    let rows = 0, dropped = 0, droppedRow = null;
+
+    /// The new row, or null when the cap swallowed it.
     function addRow(kind, msg, extra) {
         n++;
         if (!box) {
@@ -180,10 +186,22 @@
             box.append(bar);
             document.body.appendChild(box);
         }
+        if (rows >= MAX_ROWS) {
+            dropped++;
+            if (!droppedRow) {
+                droppedRow = document.createElement('div');
+                droppedRow.className = 'diag-row';
+                box.appendChild(droppedRow);
+            }
+            droppedRow.textContent = `+${dropped} more not shown`;
+            return null;
+        }
+        rows++;
         const row = document.createElement('div');
         row.className = 'diag-row';
         row.textContent = `[${n}] ${kind}: ${msg}` + (extra ? `\n${extra}` : '');
         box.appendChild(row);
+        return row;
     }
 
     // ---- Unmuting ------------------------------------------------------------------------
@@ -238,9 +256,8 @@
                     seen.row.textContent = seen.text + `\n(${seen.count} times)`;
                     return;
                 }
-                show('js', msg, `thrown in ${at}\n${stack}`);
-                const row = box.lastElementChild;
-                guardedRows.set(key, { row, text: row.textContent, count: 1 });
+                const row = show('js', msg, `thrown in ${at}\n${stack}`);
+                if (row) guardedRows.set(key, { row, text: row.textContent, count: 1 });
             }
         };
     }

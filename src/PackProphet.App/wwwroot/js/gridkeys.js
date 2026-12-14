@@ -79,10 +79,25 @@ function afterRender(fn) {
     requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
+/// Whether the grid is its own scroller. On most layouts the page scrolls instead, and setting
+/// scrollTop on a box that does not overflow does nothing at all.
+function scrollsItself(host) {
+    return host.scrollHeight > host.clientHeight + 1;
+}
+
+/// Scrolls so that offset `y` inside the grid is at the top of whatever is scrolling it.
+function scrollWithin(host, y) {
+    if (scrollsItself(host)) { host.scrollTop = Math.max(0, y); return; }
+    const top = host.getBoundingClientRect().top + window.scrollY;
+    // Instant: the page scrolls smoothly, and the cursor is placed two frames from now, so a
+    // smooth scroll would still be on its way and the cursor would land on what is rendered there.
+    window.scrollTo({ top: Math.max(0, top + y), behavior: 'instant' });
+}
+
 /// Scrolls to one end and puts the cursor there. Home and End name an index that is almost never
 /// rendered, so they cannot go through move(), which walks a step at a time by design.
 function jump(state, toEnd) {
-    state.host.scrollTop = toEnd ? state.host.scrollHeight : 0;
+    scrollWithin(state.host, toEnd ? state.host.scrollHeight : 0);
 
     afterRender(() => {
         const all = tiles(state.host);
@@ -371,9 +386,8 @@ function restore(state, idx, total) {
     if (mark(state, idx, true)) return;
 
     if (total > 0) {
-        const fraction = idx / total;
-        state.host.scrollTop = Math.max(
-            0, (fraction * state.host.scrollHeight) - (state.host.clientHeight / 2));
+        const view = scrollsItself(state.host) ? state.host.clientHeight : window.innerHeight;
+        scrollWithin(state.host, (idx / total) * state.host.scrollHeight - view / 2);
     }
 
     afterRender(() => {

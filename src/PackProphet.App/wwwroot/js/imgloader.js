@@ -24,6 +24,15 @@ const PRELOAD_MARGIN = '1200px 0px';
 
 let io = null, mo = null, host = null;
 let queue = [], inflight = 0;
+
+// Bumped on dispose. A load still in flight from the grid that went away settles later, and must
+// not hand back a slot the new grid's count never took -- that drove inflight negative and let
+// twice the cap through at once.
+let generation = 0;
+
+function release(g) {
+    if (g === generation) inflight--;
+}
 let loaded = 0, failed = 0;
 
 // Warm the browser cache for cards not yet on screen, so scrolling through a set does not
@@ -203,6 +212,7 @@ function pumpVisible() {
         // Clearing the state instead would put the spinner back on a tile that will never load.
         if (!img.dataset.src) { img.dataset.state = 'error'; img.classList.add('img-failed'); continue; }
         inflight++;
+        const g = generation;
         img.dataset.state = 'loading';
         const requested = img.dataset.src;
         const chain = candidates(img);
@@ -214,13 +224,13 @@ function pumpVisible() {
             img.onload = img.onerror = null;
             img.removeAttribute('src');
             delete img.dataset.state;
-            inflight--;
+            release(g);
             pump();
         };
 
         const settle = ok => {
             delete img._abort;
-            inflight--;
+            release(g);
             img.dataset.state = ok ? 'done' : 'error';
             if (ok) {
                 loaded++;
@@ -260,7 +270,7 @@ function pumpVisible() {
             if (!retried.has(requested)) {
                 retried.add(requested);
                 delete img._abort;
-                inflight--;
+                release(g);
                 img.onload = img.onerror = null;
                 delete img.dataset.state;
                 const t = setTimeout(() => {
@@ -292,10 +302,11 @@ function pumpPrefetch() {
 
         attempted.add(url);
         inflight++;
+        const g = generation;
 
         const probe = new Image();
         const settle = ok => {
-            inflight--;
+            release(g);
             prefetched++;
             // Only a success means the cache holds it. Marking a failure ready would send tiles
             // down the fast path to fetch it again, one per tile, outside the cap.
@@ -375,5 +386,5 @@ export function dispose() {
     for (const t of timers) clearTimeout(t);
     timers = new Set();
     retried.clear();
-    io = mo = host = null; queue = []; prefetchQueue = []; inflight = 0;
+    io = mo = host = null; queue = []; prefetchQueue = []; inflight = 0; generation++;
 }

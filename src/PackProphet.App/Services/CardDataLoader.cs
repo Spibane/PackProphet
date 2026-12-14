@@ -630,9 +630,15 @@ public sealed class CardDataLoader
             return new CardData(index, new PullRates(rates), CardFacts.Empty, catalog, packArt,
                                 rarities, source, version, [], []);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or NotSupportedException
-                                      or System.Text.Json.JsonException)
+        // Anything, not only network and JSON faults: one malformed card upstream throws from the
+        // index build, and that has to fall back to the snapshot rather than stop the app loading.
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
+            // Being offline is ordinary. Anything else is a data fault whose detail the fallback
+            // would otherwise erase; console.log, not console.error, so diag.js does not put it
+            // in front of the user.
+            if (e is not (HttpRequestException or TaskCanceledException))
+                Console.WriteLine($"Card data from {source} could not be used: {e}");
             return null;
         }
     }

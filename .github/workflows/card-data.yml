@@ -130,6 +130,8 @@ jobs:
       # snapshot already is that release: the weekly sweep is then about art alone.
       - name: Refresh the snapshot
         if: needs.check.outputs.snapshot != needs.check.outputs.latest
+        env:
+          CARD_DATA_VERSION: ${{ needs.check.outputs.latest }}
         run: bash tools/refresh-snapshot.sh
 
       # The set this job most needs is the one the art CDN cannot give it.

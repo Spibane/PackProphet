@@ -34,8 +34,10 @@ DEST="${1:-src/PackProphet.App/wwwroot/data/snapshot}"
 # Resolved first and then pinned into every URL below, so the files cannot come from two different
 # releases: fetching "latest" seven times across a publish would vendor half of one version and
 # half of the next, and the marker would name only one of them.
-VERSION="$(curl -fsSL https://registry.npmjs.org/pokemon-tcg-pocket-database/latest \
-    | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+# CARD_DATA_VERSION pins it from outside: the workflow already resolved "latest" in an earlier job,
+# and asking again could land on a release published in between.
+VERSION="${CARD_DATA_VERSION:-$(curl -fsSL https://registry.npmjs.org/pokemon-tcg-pocket-database/latest \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')}"
 
 DB="https://cdn.jsdelivr.net/npm/pokemon-tcg-pocket-database@${VERSION}/dist"
 FACTS="https://cdn.jsdelivr.net/npm/pokemon-tcg-pocket-cards@5/data/v5"

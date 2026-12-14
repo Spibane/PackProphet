@@ -171,9 +171,24 @@ def sets_on_tcgdex(known: dict[str, list[int]]) -> list[str]:
 # --------------------------------------------------------------------------- reading the zip
 
 
-def release_zip_url() -> str:
-    """The newest release's zip asset. Named dist.zip today and release.zip before 2.10.0."""
-    rel = get_json(f"https://api.github.com/repos/{DB_REPO}/releases/latest", headers=gh_headers())
+def release_zip_url(version: str | None = None) -> str:
+    """
+    The zip asset of the release matching the card list, or the newest when none is named. Named
+    dist.zip today and release.zip before 2.10.0. Pinned because "latest" read here and the card
+    list read from --release can be two different releases if one is published mid-run.
+    """
+    rel = None
+    for tag in ([f"v{version}", version] if version else []):
+        try:
+            rel = get_json(f"https://api.github.com/repos/{DB_REPO}/releases/tags/{tag}", headers=gh_headers())
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+    if rel is None:
+        if version:
+            warn(f"no release tagged {version}; reading the newest instead")
+        rel = get_json(f"https://api.github.com/repos/{DB_REPO}/releases/latest", headers=gh_headers())
     zips = [a for a in rel.get("assets", []) if a["name"].endswith(".zip")]
     if not zips:
         raise RuntimeError(f"release {rel.get('tag_name')} has no zip asset")
@@ -309,7 +324,7 @@ def main() -> int:
     log(f"missing from Limitless: {', '.join(missing)} ({cards} cards)")
 
     try:
-        url, size = resolved_length(release_zip_url())
+        url, size = resolved_length(release_zip_url(args.release))
         index = central_directory(url, size)
     except (urllib.error.URLError, urllib.error.HTTPError, RuntimeError, KeyError, ValueError) as e:
         warn(f"could not read the release archive ({e}); deploying with no vendored art")

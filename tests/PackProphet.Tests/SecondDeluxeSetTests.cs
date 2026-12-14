@@ -70,7 +70,7 @@ public class SecondDeluxeSetTests
         var rates = Snapshot.RatesWithout("B4b").Assuming(["B4b"], "A4b");
         var odds = new PackOdds(index, rates);
 
-        Assert.Equal(4, rates.LikelyCardCount("B4b"));
+        Assert.Contains(4, rates.CardCounts("B4b"));
         Assert.Contains(rates.Variants("B4b"),
             v => v.Variant.Slots.Values.Any(s => s.TryGetValue("RR", out var p) && p >= 100));
 

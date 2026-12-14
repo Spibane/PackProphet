@@ -34,6 +34,8 @@ public static class ChaseListCodec
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private const int MaxInflated = 256 * 1024;
+
     public static string Encode(string ownerName, ChaseList list, string? inGameName = null)
     {
         var shared = new SharedChaseList(ownerName, list.Name, list.Wanted, inGameName);
@@ -56,9 +58,22 @@ public static class ChaseListCodec
             using var input = new MemoryStream(FromBase64Url(code));
             using var deflate = new DeflateStream(input, CompressionMode.Decompress);
             using var output = new MemoryStream();
-            deflate.CopyTo(output);
 
-            return JsonSerializer.Deserialize<SharedChaseList>(output.ToArray(), JsonOptions);
+            // Capped: a link is a few KB, and a crafted one can inflate a thousandfold.
+            var chunk = new byte[8192];
+            int n;
+            while ((n = deflate.Read(chunk)) > 0)
+            {
+                if (output.Length + n > MaxInflated) return null;
+                output.Write(chunk, 0, n);
+            }
+
+            // The serializer leaves a missing field null whatever the C# type says, and the share
+            // page reads all three.
+            return JsonSerializer.Deserialize<SharedChaseList>(output.ToArray(), JsonOptions) is
+                { Wanted: not null } list
+                ? list with { OwnerName = list.OwnerName ?? "", ListName = list.ListName ?? "" }
+                : null;
         }
         catch (Exception ex) when (ex is FormatException or JsonException or InvalidDataException)
         {

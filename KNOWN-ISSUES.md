@@ -9,8 +9,8 @@ first one stopped rather than repeating it.
 
 **Status:** open, and structural rather than a bug.
 
-`wwwroot/js/sync.js` is the security-critical half of sync — PBKDF2 stretching, the three HKDF
-expansions, AES-GCM sealing — and nothing in `dotnet test` reaches it. The C# side is covered
+`wwwroot/js/sync.js` is the security-critical half of sync (PBKDF2 stretching, the three HKDF
+expansions, AES-GCM sealing), and nothing in `dotnet test` reaches it. The C# side is covered
 (`StateMergeTests`, `PairingCodeTests`, `SyncTransportTests`, `SyncSettingsTests`, 1085 tests), and
 the merge rules and the SQLSTATE mapping are the parts most likely to be got wrong. But the module
 itself runs only in a browser, and this project has no JavaScript test runner.
@@ -42,15 +42,14 @@ is a larger decision than this feature: nothing else in `wwwroot/js/` is covered
 **Status:** open, and by design for now.
 
 Sync runs when the app opens and about six seconds after an edit. A device left open does not poll,
-so two people — or one person with a phone and a laptop both awake — will not see each other's edits
+so two people, or one person with a phone and a laptop both awake, will not see each other's edits
 until one reloads or presses **Sync Now**.
 
 Ruled out for this pass: polling costs a request per device per interval for a case most users never
 hit, and Supabase Realtime would mean a websocket held open, a second CSP host, and a subscription
-whose reconnect behaviour is its own feature. The merge is already correct under concurrent edits —
-the version check makes a lost update impossible rather than unlikely — so this is a latency
-limitation, not a correctness one. It is stated on the settings page rather than left to be
-discovered.
+whose reconnect behaviour is its own feature. The merge is already correct under concurrent edits
+(the version check makes a lost update impossible rather than unlikely), so this is a latency
+limitation, not a correctness one. The settings page states it.
 
 ---
 
@@ -66,7 +65,7 @@ most of this and reversed one of the conclusions in the ruled-out table.
 ### The fixtures
 
 `tests/PackProphet.Tests/fixtures/` holds nine real 1320x2868 iPhone screenshots, and
-`fixtures/bulk_packs/` twenty-three more of them — one user's bulk import, almost all of it Team
+`fixtures/bulk_packs/` twenty-three more of them: one user's bulk import, almost all of it Team
 Rocket's Ambition. Develop against these: every bug in this feature was invisible until they were
 run through the whole chain, and several passed every synthetic test first.
 
@@ -84,10 +83,10 @@ run through the whole chain, and several passed every synthetic test first.
 
 The three-across fixtures overlap on purpose, and the overlap is the check: IMG_1189's clipped top
 row is IMG_1188's second row, and IMG_1190 is the same nine cards as IMG_1154. A count that reads
-differently in two screenshots of the same card is a bug with no argument to be had about it.
+differently in two screenshots of the same card is a bug.
 
 IMG_1150 and IMG_1153 are of *Team Rocket's Ambition*. The vendored snapshot still does not carry
-B4a, so `dotnet test` can only use those two for geometry — but the committed fingerprint table does
+B4a, so `dotnet test` can only use those two for geometry, but the committed fingerprint table does
 carry it, so recognition on them is measurable against the table directly, which is what
 `PackRevealBoxingTests` does and why it goes through `ArtHashTable` rather than `ScreenshotReader`.
 
@@ -108,7 +107,7 @@ card splits into an art panel and an attack-text strip, and neither is card-shap
 A pale card is read **as long as something else in its row is found**: the row's own cards fix the
 phase, the column pitch says where the remaining slots must be, and the fingerprint decides whether a
 card is there. That is how Dunsparce (IMG_1157) and Raticate (IMG_1151) are recovered, and neither is
-found as a region at all. IMG_1150 defeated that because there was nothing to extend *from* — all
+found as a region at all. IMG_1150 defeated that because there was nothing to extend *from*: all
 five of its cards are Team Rocket's cards, so no row had a seed.
 
 **What now happens.** The two pieces above are two pieces of one card, stacked in the same columns
@@ -116,8 +115,8 @@ with an unmasked white band between them, so `joined()` puts them back together.
 the mask found nothing card-shaped in the whole picture**, which is the case this exists for and the
 only case where there is nothing to lose: six of the nine fixtures come out byte-identical, and the
 two that would otherwise have changed are excluded by that gate. A join has to produce the shape of a
-card, which is what stops a column of cards on the three-across list — 8 pixels apart, sharing their
-columns exactly — from fusing into one stripe.
+card, which is what stops a column of cards on the three-across list (8 pixels apart, sharing their
+columns exactly) from fusing into one stripe.
 
 A joined region is reported **bottom-anchored and sized by the card aspect**, not as the extent of
 its own pieces. The game draws a NEW flash that hangs about 20 pixels above the card it belongs to
@@ -126,11 +125,11 @@ about it. Taking the pieces' own extent puts every row 19 pixels high and 19 too
 bottom edge and the one fixed aspect puts it within five.
 
 **What is left, and what it costs.** IMG_1150 now reads a lattice of 172x240, where the same screen
-measures 176x245 on IMG_1157. Nothing in a picture of only pale cards ever reaches a card's border —
-the mask can fall short of an edge but never past one, and here every region falls short — so there
+measures 176x245 on IMG_1157. Nothing in a picture of only pale cards ever reaches a card's border;
+the mask can fall short of an edge but never past one, and here every region falls short, so there
 is no evidence for the missing four pixels anywhere in the image.
 
-The cost was measured rather than guessed at, by putting exactly that error on IMG_1157, whose cards
+The cost was measured by putting exactly that error on IMG_1157, whose cards
 *are* in the fingerprint table:
 
 | Box | Cards read | Bits |
@@ -142,7 +141,7 @@ The cost was measured rather than guessed at, by putting exactly that error on I
 So `nudged()` offers three extra crops when the lattice was assembled: the box grown by one mask
 block on each side, at three horizontal anchors. The mask cannot reach past a card but can fall short
 by up to a block, so the grown box is the other end of what the card can be. Growing by half a block
-recovers nothing — the whole block is what does the work — and the translations, which fix a
+recovers nothing, and the translations, which fix a
 misplaced box, do nothing at all here, because the error is in the box's scale rather than its
 position. The one card still lost is the one that scores 18 bits even from a perfect box.
 
@@ -169,7 +168,7 @@ Things already ruled out:
 **Closed.** Twenty-three pack openings imported at once, almost all Team Rocket's Ambition, and most
 of the cards came back unread. Across the whole set of fixtures the reading went from **66 of 114
 slots to 114 of 118**, and twenty of the twenty-two pack reveals now read all five. None of it was the
-fingerprints or the thresholds — the right card was already the nearest entry nearly everywhere, and
+fingerprints or the thresholds: the right card was already the nearest entry nearly everywhere, and
 the ambiguity margin never once bit. All three causes were the box.
 
 - **The consensus height was taken from a high quantile, and the game draws outside the card.** The
@@ -208,10 +207,10 @@ own tolerance rather than a placement error. IMG_1198, the one copies grid in th
 9 — its bottom row is cut off by the screen edge.
 
 Neither is now a dead end. A slot that comes back unnamed is shown to the user with a crop of itself
-and a search box, and what they pick joins the reading as a match like any other — so the remaining
+and a search box, and what they pick joins the reading as a match like any other, so the remaining
 gap costs a few seconds rather than a card. That also changes what raising `MaxDistance` would buy:
 the two 19-bit cards are recoverable by hand, and loosening a threshold whose whole job is to refuse
-cards that are not in the table would be paying for them in the wrong currency.
+cards that are not in the table would risk misnamed cards to save two the user can already name.
 
 ### Closed: the screen-kind guess was measuring the wrong thing
 
@@ -219,13 +218,13 @@ cards that are not in the table would be paying for them in the wrong currency.
 across with at most two populated rows. A reveal measures **0.242 to 0.279**, so the branch had never
 once been taken: all twenty-four reveals in the fixtures were guessed as pages of the five-across
 list, and the rule scored **7 of 31**. It passed its unit test because the test was written to
-satisfy the rule rather than measured from a picture — 0.32, a width no screenshot of this game
+satisfy the rule rather than measured from a picture: 0.32, a width no screenshot of this game
 produces.
 
 Width could not have separated them. A reveal tops out at 0.279 and the three-across list starts at
 0.286, which is a gap of six thousandths and a coincidence rather than a margin.
 
-What does separate them is a difference in kind. The game deals five cards as three then two and
+The rows' stagger separates them. The game deals five cards as three then two and
 centres the two, so the second row starts **half a slot** along; a card list's rows all start at the
 same column, and where a row's first card is missing it starts a *whole* slot along, or two, or
 three. Measured over the fixtures: every hand lands at 0.52 to 0.59 of a card width, every
@@ -236,8 +235,8 @@ Reading the offset needs the slot's box, which the scanner had always sent and `
 thrown away. The column index will not do: it is the position rounded to the nearest slot, and the
 signal is the half a slot the rounding discards.
 
-With the hand caught by its stagger, the width test is left separating only the two card lists —
-0.168 against 0.286 — so its threshold moved to the middle of that gap at 0.23. Being wrong there is
+With the hand caught by its stagger, the width test is left separating only the two card lists
+(0.168 against 0.286), so its threshold moved to the middle of that gap at 0.23. Being wrong there is
 not symmetrical: a three-across list read as the five-across one is the case where a gap in the
 numbering starts naming cards as missing.
 
@@ -295,14 +294,14 @@ three threw:
 | B | same, `integrity` removed | `Script error` |
 | C | **none at all** | `Script error` |
 
-C is the one that matters. `Parser: readyState=complete, 1 script elements reached (last: diag.js)`
-— a page whose entire script content is the error surface itself, with no import map, still throws.
+On probe C the report read `Parser: readyState=complete, 1 script elements reached (last: diag.js)`:
+a page whose entire script content is the error surface itself, with no import map, still throws.
 So it is nothing the app loads, writes or runs.
 
 That also retires the import map, which had been the leading candidate and fitted every measurement
 up to this point: the SDK writes a top-level `integrity` key that older WebKit does not implement,
 and a rejected map is reported by spec as an exception with no script behind it — the report's exact
-shape. It was a good hypothesis and it was wrong. B and C killed it in two page loads.
+shape. B and C killed it in two page loads.
 
 ### Where the reasoning went wrong
 
@@ -311,7 +310,7 @@ One row of the original table killed the right hypothesis with the wrong evidenc
 > | A browser extension or content blocker injecting a script | Reproduces in a Private tab. |
 
 A private tab suppresses *Safari extensions*. It does not suppress the code a third-party browser
-**app** injects — that is part of the app, and it runs in private tabs too. So "reproduces in a
+**app** injects; that is part of the app, and it runs in private tabs too. So "reproduces in a
 Private tab" never ruled out injection; it ruled out one narrow kind of it, and the row was then
 treated as closing the whole question.
 
@@ -342,14 +341,14 @@ record of what not to re-run:
 ### What the error surface can now do
 
 Safari withholds the message, file and line from `window.onerror`. It does not withhold them from a
-`try`/`catch` inside a same-origin script — the muting is a property of the *report*, not of the
+`try`/`catch` inside a same-origin script: the muting is a property of the *report*, not of the
 `Error`. So `diag.js` wraps every asynchronous entry point the app's JavaScript uses — timers,
 animation frames, the three observers, and event listeners — and reports what it catches with the
 stack and the kind of callback it came from.
 
 Verified against a script served from a second origin: routed through a wrapped `setTimeout` it
 reported its real message, file and line; raised synchronously, bypassing every wrapper, it still
-arrived bare. So the wrappers defeat the muting for anything that passes through them — and a
+arrived bare. So the wrappers defeat the muting for anything that passes through them, and a
 *muted* report now carries real information, because it means no callback was involved at all.
 
 The report names the things that turned out to matter: the browser and whether it is a wrapper that
@@ -361,7 +360,7 @@ from different versions of the file were compared before that stamp existed.
 **A muted error with that signature is now counted rather than shown.** Cross-origin throw, no
 wrapper caught anything, and no cross-origin subresource on the page: that is a script the browser
 injected, and opening a red panel on a visitor's phone for another program's bug is noise. Nothing
-is lost — a genuine throw from this app's own code arrives through a wrapper with a full stack,
+is lost: a genuine throw from this app's own code arrives through a wrapper with a full stack,
 .NET exceptions still come through `console.error`, and if anything real does fire, the suppressed
 count and the last full report are shown as the row above it. `window.diagMuted()` returns them on
 demand. Verified: three muted errors produced no box at all, and a real throw afterwards opened it
@@ -388,5 +387,5 @@ context.
 
 It should not, but the discriminator is cheap: **load the page in Safari.** If Safari is clean and
 another iOS browser is not, it is that browser's injected script and not this app. `tools/DiagProbe`
-narrows it further — a probe page whose only script is the error surface reproducing the error is
+narrows it further: a probe page whose only script is the error surface reproducing the error is
 proof the page is not involved.

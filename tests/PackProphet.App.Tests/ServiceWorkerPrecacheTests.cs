@@ -55,7 +55,6 @@ public class ServiceWorkerPrecacheTests
     [InlineData("css/app.css")]
     [InlineData("js/gridkeys.js")]
     [InlineData("lib/bootstrap/dist/css/bootstrap.min.css")]
-    [InlineData("lib/bootstrap/dist/js/bootstrap.bundle.min.js")]
     // The vendored snapshot: without it, a first visit with no network shows an empty app.
     [InlineData("data/snapshot/cards.min.json")]
     [InlineData("data/snapshot/VERSION")]
@@ -97,7 +96,7 @@ public class ServiceWorkerPrecacheTests
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["bootstrap.bundle.min.js", "bootstrap.min.css"], vendored);
+        Assert.Equal(["bootstrap.min.css"], vendored);
     }
 
     [Fact]

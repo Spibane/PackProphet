@@ -7,6 +7,14 @@ public class CardIndexTests
     private static CardIndex Ix => Snapshot.Index();
 
     [Fact]
+    public void SplitPackKey_KeepsAColonInThePackName()
+    {
+        // Split at the first colon only: a pack name may carry one, a set code never does.
+        Assert.Equal(("B4b", "Deluxe: Mega"), CardIndex.SplitPackKey("B4b:Deluxe: Mega"));
+        Assert.Null(CardIndex.SplitPackKey("A1"));
+    }
+
+    [Fact]
     public void IndexesEveryCard_AndKeysAreUnique()
     {
         Assert.Equal(4577, Ix.All.Count);
@@ -109,6 +117,16 @@ public class CardIndexTests
                     $"{c.Key} claims pack '{p}' which is not in the index"));
             }
         }
+    }
+
+    [Fact]
+    public void UnnumberedCards_ListAfterTheNumberedOnesInTheirSet()
+    {
+        // SP1's unnumbered printings carry negative numbers; listing by Number put them first.
+        var sp1 = Ix.BySet["SP1"];
+        Assert.Contains(sp1, c => c.IsUnnumbered);
+        Assert.False(sp1[0].IsUnnumbered);
+        Assert.True(sp1[^1].IsUnnumbered);
     }
 
     [Fact]

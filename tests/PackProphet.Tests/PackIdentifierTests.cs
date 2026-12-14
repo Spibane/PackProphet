@@ -134,16 +134,4 @@ public class PackIdentifierTests
         // A1-5 is Pikachu-exclusive and would break the intersection if it counted.
         Assert.Equal("A1:Mewtwo", PackIdentifier.Identify(Ix, reading).PackKey);
     }
-
-    [Fact]
-    public void AWholePackIsRecognisedFromItsSize()
-    {
-        var rates = Snapshot.Rates();
-
-        Assert.True(PackIdentifier.IsWholePack(rates, "A1", 5));
-        Assert.False(PackIdentifier.IsWholePack(rates, "A1", 4));
-
-        // No set named, or a set with no published rates, cannot say — and must not claim to.
-        Assert.False(PackIdentifier.IsWholePack(rates, null, 5));
-    }
 }

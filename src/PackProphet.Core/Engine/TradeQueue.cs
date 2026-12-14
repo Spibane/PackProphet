@@ -120,18 +120,19 @@ public sealed class TradeQueue
     /// times can fund three trades but appears once in a list of what you could offer. Both use
     /// the same definition of spare.
     /// </summary>
-    public int SpareCopies(PocketCard card, Collection owned, Func<string, RarityPlan> planFor)
+    public int SpareCopies(
+        PocketCard card, Collection owned, Func<string, RarityPlan> planFor, FoilPolicy? foils = null)
     {
         if (!IsTradeable(card)) return 0;
 
         var held = owned.Of(card);
         if (held <= 0) return 0;
 
-        if (_index.Ladder.IndexOf(card.Rarity) is not int rung) return 0;
+        if (_index.Ladder.IndexOf(card.Rarity) is null) return 0;
 
-        // Required by the user's own definition of done. A rung they do not collect wants zero, so
-        // every copy of it is spare — which is the pile people trade from.
-        return Math.Max(0, held - planFor(card.Set).Copies(rung));
+        // Required by the user's own definition of done, foil setting included. A rung they do not
+        // collect wants zero, so every copy of it is spare — which is the pile people trade from.
+        return Math.Max(0, held - new RarityLadderTarget(card.Set, planFor(card.Set), foils).Required(_index, card));
     }
 
     /// <summary>
@@ -142,7 +143,7 @@ public sealed class TradeQueue
     /// rung but are different rarities, and the game may refuse one offered for the other.
     /// </summary>
     public IReadOnlyDictionary<string, List<PocketCard>> Surplus(
-        Collection owned, Func<string, RarityPlan> planFor)
+        Collection owned, Func<string, RarityPlan> planFor, FoilPolicy? foils = null)
     {
         var pools = new Dictionary<string, List<PocketCard>>(StringComparer.OrdinalIgnoreCase);
 
@@ -150,7 +151,7 @@ public sealed class TradeQueue
         {
             if (!IsTradeable(card)) continue;
 
-            if (SpareCopies(card, owned, planFor) <= 0) continue;
+            if (SpareCopies(card, owned, planFor, foils) <= 0) continue;
 
             if (!pools.TryGetValue(card.Rarity, out var pool)) pools[card.Rarity] = pool = [];
             pool.Add(card);
@@ -180,9 +181,10 @@ public sealed class TradeQueue
         Collection owned,
         Resources resources,
         Func<string, RarityPlan> planFor,
-        int max = 20)
+        int max = 20,
+        FoilPolicy? foils = null)
     {
-        var surplus = Surplus(owned, planFor);
+        var surplus = Surplus(owned, planFor, foils);
         var rates = _odds.BestRatesByCard();
         var stamina = Math.Max(0, resources.Trade.Balance);
         var dust = Math.Max(0, resources.Shinedust);

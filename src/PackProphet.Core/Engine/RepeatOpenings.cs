@@ -1,5 +1,6 @@
 namespace PackProphet.Engine;
 
+using PackProphet.Data;
 using PackProphet.State;
 
 /// <summary>
@@ -68,10 +69,9 @@ public static class RepeatOpenings
     public static PackOpenEvent? Match(
         IEnumerable<PackOpenEvent> log, string packKey, IEnumerable<string> ownershipKeys)
     {
-        var parts = packKey.Split(':');
-        if (parts.Length != 2) return null;
+        if (CardIndex.SplitPackKey(packKey) is not var (set, pack)) return null;
 
-        var want = Fingerprint(parts[0], parts[1], ownershipKeys);
+        var want = Fingerprint(set, pack, ownershipKeys);
 
         PackOpenEvent? best = null;
         foreach (var opening in log)

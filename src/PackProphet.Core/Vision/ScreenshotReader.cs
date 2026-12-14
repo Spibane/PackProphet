@@ -544,7 +544,7 @@ public sealed class ScreenshotReader
             {
                 Card = Printings(m.Card)
                     .Where(p => p.Openable && string.Equals(p.Set, set, StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(p => p.Number)
+                    .OrderBy(p => p.SortNumber)
                     .First(),
             })
             .ToArray();
@@ -697,7 +697,7 @@ public sealed class ScreenshotReader
 
         if (disagreed)
             notes.Add("Some cards in this shot are not in set-number order, so the blank slots "
-                      + "around them were left alone rather than guessed at.");
+                      + "around them were left unfilled.");
 
         ExtendToUnanchoredRows(lattice, recognised, anchors);
         return anchors;

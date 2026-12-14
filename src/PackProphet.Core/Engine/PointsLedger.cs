@@ -49,20 +49,6 @@ public sealed class PointsLedger
         _rarities = rarities;
     }
 
-    /// <summary>Points earned from a log of opened packs. Promo packs award none.</summary>
-    public IReadOnlyDictionary<string, int> EarnedFrom(IEnumerable<(string Set, int Packs)> opened)
-    {
-        var result = new Dictionary<string, int>();
-        foreach (var (set, packs) in opened)
-        {
-            if (set.StartsWith("PROMO", StringComparison.OrdinalIgnoreCase)) continue;
-            var earned = packs * GameRules.PackPointsPerPack;
-            result[set] = Math.Min(GameRules.PackPointsCap,
-                (result.TryGetValue(set, out var c) ? c : 0) + earned);
-        }
-        return result;
-    }
-
     /// <summary>
     /// State of one set's points, including which missing cards the balance could buy right now.
     /// </summary>
@@ -71,8 +57,11 @@ public sealed class PointsLedger
     /// ignoring, so a card on it is not "still wanted" at any price. Without this the shop advice
     /// recommended saving for a Crown to someone who collects diamonds.
     /// </param>
-    public SetPoints Describe(string set, int balance, Collection owned, RarityPlan plan)
+    /// <param name="foils">The foil setting, which overrides the rung's copies for a parallel foil.</param>
+    public SetPoints Describe(string set, int balance, Collection owned, RarityPlan plan, FoilPolicy? foils = null)
     {
+        var target = new RarityLadderTarget(set, plan, foils);
+
         var capped = balance >= GameRules.PackPointsCap;
         var untilCap = capped
             ? 0
@@ -84,9 +73,8 @@ public sealed class PointsLedger
         // they can never disagree about what "still wanted" means.
         var wanted = (cards ?? [])
             .DistinctBy(c => c.OwnershipKey)
-            .Select(c => (Card: c, Rung: _index.Ladder.IndexOf(c.Rarity)))
-            .Where(x => x.Rung is not null && plan.Copies(x.Rung.Value) > 0)
-            .Where(x => owned.Of(x.Card) < plan.Copies(x.Rung!.Value))
+            .Select(c => (Card: c, Rung: _index.Ladder.IndexOf(c.Rarity), Required: target.Required(_index, c)))
+            .Where(x => x.Required > 0 && owned.Of(x.Card) < x.Required)
             .Where(x => _rarities.TryGetValue(x.Card.Rarity, out var r) && r.Points > 0)
             .ToArray();
 
@@ -99,7 +87,7 @@ public sealed class PointsLedger
         {
             wanted = (cards ?? [])
                 .DistinctBy(c => c.OwnershipKey)
-                .Select(c => (Card: c, Rung: _index.Ladder.IndexOf(c.Rarity)))
+                .Select(c => (Card: c, Rung: _index.Ladder.IndexOf(c.Rarity), Required: 0))
                 .Where(x => x.Rung is not null)
                 .Where(x => owned.Of(x.Card) == 0)
                 .Where(x => _rarities.TryGetValue(x.Card.Rarity, out var r) && r.Points > 0)
@@ -144,11 +132,12 @@ public sealed class PointsLedger
     /// set and diamonds everywhere else must not have one plan applied to both.
     /// </param>
     public IReadOnlyList<SetPoints> Warnings(
-        IReadOnlyDictionary<string, int> balances, Collection owned, Func<string, RarityPlan> planFor)
+        IReadOnlyDictionary<string, int> balances, Collection owned, Func<string, RarityPlan> planFor,
+        FoilPolicy? foils = null)
     {
         return balances
             .Where(kv => CardIndex.EarnsPackPoints(kv.Key))
-            .Select(kv => Describe(kv.Key, kv.Value, owned, planFor(kv.Key)))
+            .Select(kv => Describe(kv.Key, kv.Value, owned, planFor(kv.Key), foils))
             .Where(s => s.AtCap || s.PacksUntilCap <= 20)
             .OrderBy(s => s.PacksUntilCap)
             .ToArray();

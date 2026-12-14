@@ -129,6 +129,43 @@ public class RouteCostTests
     }
 
     [Fact]
+    public void ASecondCopyThePlanWants_IsNotASpareToTradeWith()
+    {
+        // Two of every rung wanted: a rare held twice is required, not spare. The trade queue
+        // says so, and the trade route must agree rather than counting "more than one".
+        var ix = Snapshot.Index();
+        var twoEach = new PackProphet.State.TargetSettings(ix.Ladder.Everything.ToDictionary(r => r, _ => 2), new());
+        var routes = new RouteCost(ix, Snapshot.Odds(), Snapshot.Rarities(), () => twoEach);
+        var queue = new TradeQueue(ix, Snapshot.Odds(), Snapshot.Rarities());
+
+        var card = FirstOfRarity("R");
+        var other = ix.All.First(c => c.Rarity == "R" && c.OwnershipKey != card.OwnershipKey && !c.IsPromo);
+        var owned = new Collection().With(other.OwnershipKey, 2);
+
+        Assert.Equal(0, queue.SpareCopies(other, owned, twoEach.PlanFor));
+        Assert.False(routes.For(card, owned).Options.Single(o => o.Route == AcquisitionRoute.Trade).Available);
+    }
+
+    [Fact]
+    public void AReprintWithItsOwnSetPlan_CannotBeOfferedAgainstItself()
+    {
+        // The rarity total counts a reprinted card once, through one printing and that printing's
+        // set plan. Taking the asked-about printing's share back off under a different plan left
+        // a phantom spare of the card itself.
+        var ix = Snapshot.Index();
+        var printings = ix.ByOwnershipKey.Values.First(g =>
+            g.Count >= 2 && g[0].Rarity == "R" && g.Select(c => c.Set).Distinct().Count() >= 2);
+        var other = printings.First(c => c.Set != printings[0].Set);
+        var twoInOther = new PackProphet.State.TargetSettings(
+            ix.Ladder.Everything.ToDictionary(r => r, _ => 1),
+            new() { [other.Set] = ix.Ladder.Everything.ToDictionary(r => r, _ => 2) });
+        var routes = new RouteCost(ix, Snapshot.Odds(), Snapshot.Rarities(), () => twoInOther);
+        var owned = new Collection().With(other.OwnershipKey, 3);
+
+        Assert.False(routes.For(other, owned).Options.Single(o => o.Route == AcquisitionRoute.Trade).Available);
+    }
+
+    [Fact]
     public void TradeIsBlockedWithoutASpareOfTheSameRarity()
     {
         var card = FirstOfRarity("R");

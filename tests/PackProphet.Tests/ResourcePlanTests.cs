@@ -62,8 +62,6 @@ public class ResourcePlanTests
     {
         // The humane-advice number: five units at 12 hours each. It is why a half-full pool needs
         // no attention for days rather than twice-daily check-ins.
-        Assert.Equal(TimeSpan.FromHours(60), GameRules.StaminaFullRefill);
-
         var outlook = ResourcePlan.Project(Pool(0, asOf: Noon), Noon);
         Assert.Equal(TimeSpan.FromHours(60), outlook.UntilFull);
     }
@@ -140,6 +138,19 @@ public class ResourcePlanTests
         // 48 hours is four units of regeneration from empty, and two of those were spent.
         Assert.Equal(2, spend.Pool.Balance);
         Assert.Equal(0, spend.Unpaid);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Spending_keeps_the_progress_toward_the_next_unit(int units)
+    {
+        // Empty, entered 11 hours ago: the next unit is an hour away, and a spend must not
+        // restart that clock at twelve.
+        var now = Noon.AddHours(11);
+        var spend = ResourcePlan.Spend(Pool(0, hourglasses: 24, asOf: Noon), units, now);
+
+        Assert.Equal(TimeSpan.FromHours(1), ResourcePlan.Project(spend.Pool, now).UntilNext);
     }
 
     [Fact]

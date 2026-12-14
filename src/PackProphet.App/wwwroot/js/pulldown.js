@@ -145,7 +145,8 @@ if (installed()) {
     document.addEventListener('touchstart', onStart, { passive: true });
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
-    document.addEventListener('touchcancel', onEnd, { passive: true });
+    // Cancelled is not finished: the system took the gesture, so nothing reloads.
+    document.addEventListener('touchcancel', reset, { passive: true });
 }
 
 })();

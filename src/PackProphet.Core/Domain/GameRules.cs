@@ -98,12 +98,6 @@ public static class GameRules
 
     public static readonly TimeSpan StaminaRegen = TimeSpan.FromHours(12);
 
-    /// <summary>
-    /// Filling an empty pool takes 5 × 12h = 60h. Used to report how much slack a partly full
-    /// pool has before it reaches the cap and starts wasting regeneration.
-    /// </summary>
-    public static readonly TimeSpan StaminaFullRefill = StaminaRegen * StaminaCap;
-
     // ---- Flair --------------------------------------------------------------------
 
     /// <summary>

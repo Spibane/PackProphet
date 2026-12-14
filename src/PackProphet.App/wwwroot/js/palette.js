@@ -22,6 +22,13 @@ window.ppPalette = (() => {
         }
     }
 
+    // A modal dialog does not dismiss on a backdrop click by itself. The backdrop is painted by the
+    // dialog element, so a click out there arrives with the dialog as its own target. Named, so
+    // adding it on every open is a no-op after the first rather than one more listener each time.
+    function closeOnBackdrop(e) {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+    }
+
     return {
         register(dotnetRef) {
             owner = dotnetRef;
@@ -38,14 +45,8 @@ window.ppPalette = (() => {
             if (!dialog || dialog.open) return;
             dialog.showModal();
             if (input) { input.focus(); input.select && input.select(); }
-            // A modal dialog does not dismiss on a backdrop click by itself. The backdrop is
-            // painted by the dialog element, so a click out there arrives with the dialog as its
-            // own target, which is what distinguishes it from a click on the palette's contents.
-            // This replaces the button the backdrop used to be — the button existed so the
-            // keyboard could reach it, and Escape now covers that.
-            dialog.addEventListener('click', e => {
-                if (e.target === dialog) dialog.close();
-            }, { once: false });
+            // Replaces the button the backdrop used to be; Escape now covers the keyboard.
+            dialog.addEventListener('click', closeOnBackdrop);
         },
         close(dialog) {
             if (dialog && dialog.open) dialog.close();

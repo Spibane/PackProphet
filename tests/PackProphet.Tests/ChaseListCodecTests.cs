@@ -98,4 +98,23 @@ public class ChaseListCodecTests
 
         Assert.True(code.Length < 500, $"expected a short link, got {code.Length} chars");
     }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"ownerName\":\"x\"}")]
+    public void A_link_with_no_wanted_cards_decodes_to_nothing(string json) =>
+        Assert.Null(ChaseListCodec.TryDecode(Pack(System.Text.Encoding.UTF8.GetBytes(json))));
+
+    [Fact]
+    public void A_link_that_inflates_past_the_cap_decodes_to_nothing() =>
+        Assert.Null(ChaseListCodec.TryDecode(Pack(new byte[1024 * 1024])));
+
+    private static string Pack(byte[] bytes)
+    {
+        using var output = new MemoryStream();
+        using (var deflate = new System.IO.Compression.DeflateStream(
+                   output, System.IO.Compression.CompressionLevel.SmallestSize, leaveOpen: true))
+            deflate.Write(bytes);
+        return Convert.ToBase64String(output.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
 }

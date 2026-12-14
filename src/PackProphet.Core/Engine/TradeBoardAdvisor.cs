@@ -125,9 +125,10 @@ public sealed class TradeBoardAdvisor
         IReadOnlyList<string> board,
         DateOnly today,
         int liquidSlots = DefaultLiquidSlots,
-        double minimumCost = 0)
+        double minimumCost = 0,
+        FoilPolicy? foils = null)
     {
-        var surplus = _trades.Surplus(owned, planFor);
+        var surplus = _trades.Surplus(owned, planFor, foils);
         var rates = _odds.BestRatesByCard();
 
         var candidates = new List<BoardSlot>();
@@ -250,6 +251,6 @@ public sealed class TradeBoardAdvisor
 
     private static string Reason(PocketCard card) =>
         !GameRules.PromosTradeable && card.IsPromo
-            ? "promos cannot be traded yet — the developers have said this will change"
+            ? "promos cannot be traded yet; the developers have said this will change"
             : $"{card.Rarity} cannot be traded at all";
 }

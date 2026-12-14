@@ -42,10 +42,10 @@ public sealed class PackArtCatalog
         IEnumerable<string> ourPackKeys)
     {
         var ours = ourPackKeys
-            .Select(k => k.Split(':', 2))
-            .Where(p => p.Length == 2)
-            .GroupBy(p => p[0], StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Select(p => p[1]).ToArray(), StringComparer.OrdinalIgnoreCase);
+            .Select(CardIndex.SplitPackKey)
+            .OfType<(string Set, string Pack)>()
+            .GroupBy(p => p.Set, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Pack).ToArray(), StringComparer.OrdinalIgnoreCase);
 
         foreach (var name in ours.SelectMany(kv => kv.Value.Distinct(StringComparer.OrdinalIgnoreCase))
                      .GroupBy(n => n, StringComparer.OrdinalIgnoreCase)
@@ -110,7 +110,7 @@ public sealed class PackArtCatalog
     public string Url(string packKey)
     {
         if (UrlFor(packKey) is { } better) return better;
-        return packKey.Split(':', 2) is [_, var name] && !_sharedNames.Contains(name)
+        return CardIndex.SplitPackKey(packKey) is var (_, name) && !_sharedNames.Contains(name)
             ? ArtSource.PackArt(name)
             : "";
     }

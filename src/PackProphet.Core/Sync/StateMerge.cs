@@ -492,8 +492,8 @@ public static class StateMerge
         Conflicts conflicts, string where) =>
         local with
         {
-            Wonder = NewerPool(local.Wonder, remote.Wonder),
-            Trade = NewerPool(local.Trade, remote.Trade),
+            Wonder = NewerPool(local.Wonder, remote.Wonder, ancestor?.Wonder),
+            Trade = NewerPool(local.Trade, remote.Trade, ancestor?.Trade),
             PackHourglasses = PickValue(local.PackHourglasses, remote.PackHourglasses,
                                         ancestor?.PackHourglasses,
                                         conflicts, "The pack hourglass count", where, unset: 0),
@@ -508,9 +508,20 @@ public static class StateMerge
                                            ancestor?.PackPointsBySet, conflicts, where),
         };
 
-    private static ResourcePool NewerPool(ResourcePool local, ResourcePool remote)
+    private static ResourcePool NewerPool(ResourcePool local, ResourcePool remote, ResourcePool? ancestor)
     {
         if (local == remote) return local;
+
+        // A side that has not moved since the last agreement yields to the one that has. The
+        // timestamp alone cannot tell: a spend is backdated to keep regeneration progress, so it
+        // can carry the very same AsOf as the pool it replaced.
+        if (ancestor is not null)
+        {
+            if (local == ancestor) return remote;
+            if (remote == ancestor) return local;
+        }
+
+
         if (remote.AsOf is null) return local;
         if (local.AsOf is null) return remote;
         return remote.AsOf > local.AsOf ? remote : local;

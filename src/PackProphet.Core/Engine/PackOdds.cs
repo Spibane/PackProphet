@@ -25,6 +25,7 @@ public sealed class PackOdds
     // corrupts itself.
     private readonly ConcurrentDictionary<string, Dictionary<string, double>> _cache = new();
     private readonly ConcurrentDictionary<string, HashSet<int>> _foilRungs = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyDictionary<int, IReadOnlyList<PocketCard>>> _byRung = new();
 
     public PackOdds(CardIndex index, PullRates rates)
     {
@@ -50,6 +51,44 @@ public sealed class PackOdds
                 rungs.Add(r);
 
         return _foilRungs.GetOrAdd(set, rungs);
+    }
+
+    /// <summary>
+    /// A pack's cards grouped by rarity rung, or null for a pack the index does not have.
+    ///
+    /// A slot names a rarity code, but that code denotes a rarity rung. Upstream never names SAR
+    /// anywhere, folding it into "SR", and SR and SAR share the 2-star rung. Grouping by rung is
+    /// therefore required: counting only exact-code matches prices every SAR card as unobtainable
+    /// and misprices every other 2-star card.
+    /// </summary>
+    private IReadOnlyDictionary<int, IReadOnlyList<PocketCard>>? ByRung(string packKey) =>
+        _index.ByPack.TryGetValue(packKey, out var inPack)
+            ? _byRung.GetOrAdd(packKey, _ => inPack
+                .GroupBy(c => _index.Ladder.IndexOf(c.Rarity))
+                .Where(g => g.Key is not null)
+                .ToDictionary(g => g.Key!.Value, g => (IReadOnlyList<PocketCard>)g.ToArray()))
+            : null;
+
+    /// <summary>Chance one slot yields a wanted card.</summary>
+    private double SlotHit(
+        string set, IReadOnlyDictionary<string, double> slot,
+        IReadOnlyDictionary<int, IReadOnlyList<PocketCard>> byRung, HashSet<string> wanted)
+    {
+        var slotTotal = slot.Values.Sum();
+        if (slotTotal <= 0) return 0;
+
+        var hit = 0.0;
+        foreach (var (code, pct) in slot)
+        {
+            var candidates = Candidates(set, code, byRung);
+            if (candidates.Count == 0) continue;
+
+            var useful = candidates.Count(c => wanted.Contains(c.Key));
+            if (useful == 0) continue;
+
+            hit += (pct / slotTotal) * useful / candidates.Count;
+        }
+        return Math.Clamp(hit, 0.0, 1.0);
     }
 
     /// <summary>"CF" -&gt; "C" when the trimmed code is a real rarity; null otherwise.</summary>
@@ -161,17 +200,8 @@ public sealed class PackOdds
 
         var result = new Dictionary<string, double>();
         var set = packKey.Split(':')[0];
-        if (!_index.ByPack.TryGetValue(packKey, out var inPack))
+        if (ByRung(packKey) is not { } byRung)
             return _cache.GetOrAdd(packKey, result);
-
-        // A slot names a rarity code, but that code denotes a rarity rung. Upstream never names
-        // SAR anywhere, folding it into "SR", and SR and SAR share the 2-star rung. Grouping by
-        // rung is therefore required: counting only exact-code matches prices every SAR card as
-        // unobtainable and misprices every other 2-star card.
-        var byRung = inPack
-            .GroupBy(c => _index.Ladder.IndexOf(c.Rarity))
-            .Where(g => g.Key is not null)
-            .ToDictionary(g => g.Key!.Value, g => (IReadOnlyList<PocketCard>)g.ToArray());
 
         foreach (var (_, weight, variant) in _rates.Variants(set))
         {
@@ -258,6 +288,16 @@ public sealed class PackOdds
         foreach (var (cardKey, rate) in ExpectedCopies(pack))
             if (!best.TryGetValue(cardKey, out var current) || rate > current)
                 best[cardKey] = rate;
+
+        // A reprint is the same ownable card, so every printing gets the best rate of any of
+        // them; callers look a card up by whichever printing they happen to hold.
+        foreach (var printings in _index.ByOwnershipKey.Values)
+        {
+            if (printings.Count < 2) continue;
+            var max = printings.Max(c => best.GetValueOrDefault(c.Key));
+            if (max > 0)
+                foreach (var c in printings) best[c.Key] = max;
+        }
         return best;
     }
 
@@ -265,11 +305,7 @@ public sealed class PackOdds
 
     /// <summary>Priceable packs that are limited-time, so the caller can ask about them.</summary>
     public IEnumerable<string> LimitedTimePacks =>
-        PriceablePacks.Where(p => GameRules.IsLimitedTimePack(p.Split(':')[1]));
-
-    /// <summary>Expected copies of one card from one pack; 0 if that pack cannot yield it.</summary>
-    public double ExpectedCopiesOf(string packKey, string cardKey) =>
-        ExpectedCopies(packKey).TryGetValue(cardKey, out var v) ? v : 0.0;
+        PriceablePacks.Where(p => CardIndex.SplitPackKey(p) is var (_, pack) && GameRules.IsLimitedTimePack(pack));
 
     /// <summary>
     /// Chance that one pack contains at least one card that advances the given demands.
@@ -283,7 +319,7 @@ public sealed class PackOdds
         if (outstanding.Count == 0) return 0.0;
 
         var set = packKey.Split(':')[0];
-        if (!_index.ByPack.TryGetValue(packKey, out var inPack)) return 0.0;
+        if (ByRung(packKey) is not { } byRung) return 0.0;
 
         var wanted = outstanding
             .SelectMany(d => d.SuppliedBy)
@@ -291,47 +327,16 @@ public sealed class PackOdds
             .ToHashSet();
         if (wanted.Count == 0) return 0.0;
 
-        var byRung = inPack
-            .GroupBy(c => _index.Ladder.IndexOf(c.Rarity))
-            .Where(g => g.Key is not null)
-            .ToDictionary(g => g.Key!.Value, g => (IReadOnlyList<PocketCard>)g.ToArray());
-
         var miss = 0.0;
         foreach (var (_, weight, variant) in _rates.Variants(set))
         {
             var variantMiss = 1.0;
             foreach (var slot in variant.Slots.Values)
-            {
-                var slotTotal = slot.Values.Sum();
-                if (slotTotal <= 0) continue;
-
-                var hit = 0.0;
-                foreach (var (code, pct) in slot)
-                {
-                    var candidates = Candidates(set, code, byRung);
-                    if (candidates.Count == 0) continue;
-
-                    var useful = candidates.Count(c => wanted.Contains(c.Key));
-                    if (useful == 0) continue;
-
-                    hit += (pct / slotTotal) * useful / candidates.Count;
-                }
-                variantMiss *= 1.0 - Math.Clamp(hit, 0.0, 1.0);
-            }
+                variantMiss *= 1.0 - SlotHit(set, slot, byRung, wanted);
             miss += weight * variantMiss;
         }
 
         return Math.Clamp(1.0 - miss, 0.0, 1.0);
-    }
-
-    /// <summary>
-    /// Expected packs until the next card that advances the target. Infinite when the pack can
-    /// never help; callers render that as "nothing here" rather than a number.
-    /// </summary>
-    public double ExpectedPacksToNextUseful(string packKey, IReadOnlyCollection<Demand> outstanding)
-    {
-        var p = ChanceOfUseful(packKey, outstanding);
-        return p <= 0 ? double.PositiveInfinity : 1.0 / p;
     }
 
     /// <summary>
@@ -358,18 +363,13 @@ public sealed class PackOdds
         if (outstanding.Count == 0) return [];
 
         var set = packKey.Split(':')[0];
-        if (!_index.ByPack.TryGetValue(packKey, out var inPack)) return [];
+        if (ByRung(packKey) is not { } byRung) return [];
 
         var wanted = outstanding
             .SelectMany(d => d.SuppliedBy)
             .Select(c => c.Key)
             .ToHashSet();
         if (wanted.Count == 0) return [];
-
-        var byRung = inPack
-            .GroupBy(c => _index.Ladder.IndexOf(c.Rarity))
-            .Where(g => g.Key is not null)
-            .ToDictionary(g => g.Key!.Value, g => (IReadOnlyList<PocketCard>)g.ToArray());
 
         // Per position: the weighted chance, and the weight that voted on it. Two variants of the
         // same pack can hold different numbers of cards -- a rare-pack variant is one draw, the
@@ -392,23 +392,10 @@ public sealed class PackOdds
 
             for (var i = 0; i < slots.Length; i++)
             {
-                var slotTotal = slots[i].Values.Sum();
-                if (slotTotal <= 0) continue;
-
-                var hit = 0.0;
-                foreach (var (code, pct) in slots[i])
-                {
-                    var candidates = Candidates(set, code, byRung);
-                    if (candidates.Count == 0) continue;
-
-                    var useful = candidates.Count(c => wanted.Contains(c.Key));
-                    if (useful == 0) continue;
-
-                    hit += (pct / slotTotal) * useful / candidates.Count;
-                }
+                if (slots[i].Values.Sum() <= 0) continue;
 
                 var position = i + 1;
-                chance[position] = chance.GetValueOrDefault(position) + weight * Math.Clamp(hit, 0, 1);
+                chance[position] = chance.GetValueOrDefault(position) + weight * SlotHit(set, slots[i], byRung, wanted);
                 voted[position] = voted.GetValueOrDefault(position) + weight;
             }
         }

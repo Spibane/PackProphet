@@ -86,8 +86,9 @@ def page(which):
     the_map = import_map(which)
     tag = f'<script type="importmap">{json.dumps(the_map)}</script>' if the_map is not None else ''
     entries = len(json.load(open(os.path.join(HERE, 'importmap.json'))).get('integrity', {}))
+    current = ' aria-current="page"'   # a backslash inside an f-string needs Python 3.12
     nav = ''.join(
-        f'<a href="/{k}"{" aria-current=\"page\"" if k == which else ""}>'
+        f'<a href="/{k}"{current if k == which else ""}>'
         f'{k.upper()}: {["with integrity", "no integrity", "no import map"][i]}</a>'
         for i, k in enumerate(['a', 'b', 'c']))
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">

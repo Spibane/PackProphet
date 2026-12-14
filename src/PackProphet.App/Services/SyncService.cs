@@ -204,7 +204,7 @@ public sealed class SyncService : IAsyncDisposable
 
             if (result.Outcome != PushOutcome.Stored)
             {
-                Fail(Explain(result.Outcome));
+                Fail(Explain(result));
                 return null;
             }
 
@@ -294,7 +294,7 @@ public sealed class SyncService : IAsyncDisposable
             await AdoptAsync(result.State);
             var pushed = await PushAsync(result.State, remote.Version);
 
-            if (pushed != PushOutcome.Stored)
+            if (pushed.Outcome != PushOutcome.Stored)
             {
                 // The merge is already applied locally and the code is saved, so the next sync
                 // will carry it up. Worth saying, not worth undoing -- and this device IS now
@@ -323,7 +323,19 @@ public sealed class SyncService : IAsyncDisposable
         await _gate.WaitAsync();
         try
         {
-            if (deleteRemote && _keys is not null) await _transport.ForgetAsync(_keys);
+            if (deleteRemote)
+            {
+                // Keys are missing when no sync has run since launch. The code is kept on failure,
+                // so the delete can be tried again rather than becoming impossible.
+                try { _keys ??= Code is null ? null : await _crypto.DeriveAsync(Code); }
+                catch (Exception ex) when (Recoverable(ex)) { }
+
+                if (Code is not null && (_keys is null || !await _transport.ForgetAsync(_keys)))
+                {
+                    Fail("The stored copy could not be deleted. Sync is still on; try again.");
+                    return;
+                }
+            }
 
             await _crypto.ForgetAsync();
             await _store.RemoveAsync(CodeKey);
@@ -454,16 +466,16 @@ public sealed class SyncService : IAsyncDisposable
                 }
 
                 var restored = await PushAsync(_session.State, null);
-                if (restored == PushOutcome.Stored)
+                if (restored.Outcome == PushOutcome.Stored)
                 {
                     Done(fromElsewhere: false, MergeReport.None);
                     return;
                 }
                 // It came back under us, or it was there all along and the pull did not see it.
                 // Going round again is worth one try either way: the next pull settles which.
-                if (restored is PushOutcome.Superseded or PushOutcome.TooFast or PushOutcome.AlreadyThere)
+                if (restored.Outcome is PushOutcome.Superseded or PushOutcome.TooFast or PushOutcome.AlreadyThere)
                 {
-                    await BackOffAsync(attempt, restored);
+                    await BackOffAsync(attempt, restored.Outcome);
                     continue;
                 }
 
@@ -520,7 +532,7 @@ public sealed class SyncService : IAsyncDisposable
 
             var pushed = await PushAsync(merged, remote.Version);
 
-            if (pushed == PushOutcome.Stored)
+            if (pushed.Outcome == PushOutcome.Stored)
             {
                 Done(cameFromElsewhere, result.Report);
                 return;
@@ -533,9 +545,9 @@ public sealed class SyncService : IAsyncDisposable
             // TooFast is the host's own floor rather than a race, and it is handled the same way
             // for the same reason: nothing was lost, and the answer is to come back later with the
             // same work.
-            if (pushed is PushOutcome.Superseded or PushOutcome.TooFast)
+            if (pushed.Outcome is PushOutcome.Superseded or PushOutcome.TooFast)
             {
-                await BackOffAsync(attempt, pushed);
+                await BackOffAsync(attempt, pushed.Outcome);
                 continue;
             }
 
@@ -576,14 +588,14 @@ public sealed class SyncService : IAsyncDisposable
     /// <summary>
     /// Seal and store, recording the result as the new ancestor when it lands.
     /// </summary>
-    private async Task<PushOutcome> PushAsync(AppState state, long? expectedVersion)
+    private async Task<PushResult> PushAsync(AppState state, long? expectedVersion)
     {
         var sealedState = await _crypto.SealAsync(StateSerializer.Serialize(state));
         var result = await _transport.PushAsync(_keys!, sealedState, _device, expectedVersion);
 
         if (result.Outcome == PushOutcome.Stored) await RememberAsync(state, result.Version);
 
-        return result.Outcome;
+        return result;
     }
 
     private sealed record Opened(AppState? State, string? Problem);
@@ -687,6 +699,8 @@ public sealed class SyncService : IAsyncDisposable
         await _store.SetAsync(DeviceKey, id);
         return id;
     }
+
+    private static string Explain(PushResult result) => result.Reason ?? Explain(result.Outcome);
 
     private static string Explain(PushOutcome outcome) => outcome switch
     {

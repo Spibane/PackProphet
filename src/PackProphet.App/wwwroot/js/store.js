@@ -1,8 +1,9 @@
 // localStorage bridge. The collection is ~50 KB and a few thousand logged packs ~300 KB,
 // comfortably inside the ~5 MB budget, so IndexedDB interop buys nothing here.
+// Throws when site data is blocked, on purpose: the caller reads that as "no storage" and says
+// so, where a null would look like an ordinary first run.
 export function load(key) {
-    try { return localStorage.getItem(key); }
-    catch { return null; }          // private mode, or site data blocked
+    return localStorage.getItem(key);
 }
 
 export function save(key, value) {

@@ -189,8 +189,6 @@ public sealed record ShotReading(
 
     public int UnreadCells => UnreadSlots.Count;
 
-    public int OwnedCount => Matches.Count(m => m.Owned);
-
     /// <summary>Cards the artwork identified. What "recognised" means, and never more than that.</summary>
     public int RecognisedCount => Matches.Count(m => m.Source == MatchSource.Art);
 

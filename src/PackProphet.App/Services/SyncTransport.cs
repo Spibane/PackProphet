@@ -51,9 +51,16 @@ public enum PushOutcome
     /// document really did appear between the two calls.
     /// </summary>
     AlreadyThere,
+
+    /// <summary>
+    /// The host answered no on its own account: a proxy rate limit, an origin it does not serve,
+    /// an outage. <see cref="PushResult.Reason"/> says which. Not <see cref="Unreachable"/>, which
+    /// would tell someone with working internet to check it.
+    /// </summary>
+    Rejected,
 }
 
-public sealed record PushResult(PushOutcome Outcome, long Version = 0);
+public sealed record PushResult(PushOutcome Outcome, long Version = 0, string? Reason = null);
 
 /// <summary>
 /// The host answered, and the answer was no.
@@ -174,19 +181,23 @@ public sealed class SyncTransport
         var body = await response.Content.ReadAsStringAsync(ct);
         var code = CodeOf(body);
 
-        return new PushResult(code switch
+        return code switch
         {
-            "40001" => PushOutcome.Superseded,
-            "P0002" => PushOutcome.Gone,
-            "42501" => PushOutcome.Refused,
-            "22001" => PushOutcome.TooLarge,
-            "53400" => PushOutcome.TooFast,
-            "55000" => PushOutcome.AlreadyThere,
-            _ => PushOutcome.Unreachable,
-        });
+            "40001" => new PushResult(PushOutcome.Superseded),
+            "P0002" => new PushResult(PushOutcome.Gone),
+            "42501" => new PushResult(PushOutcome.Refused),
+            "22001" => new PushResult(PushOutcome.TooLarge),
+            "53400" => new PushResult(PushOutcome.TooFast),
+            // 23505 is two devices creating one document at once: the loser finds it there.
+            "55000" or "23505" => new PushResult(PushOutcome.AlreadyThere),
+            _ => new PushResult(PushOutcome.Rejected, Reason: Refusal(response.StatusCode, body)),
+        };
     }
 
-    /// <summary>Delete the remote copy. False if there was nothing to delete.</summary>
+    /// <summary>
+    /// Delete the remote copy. True when it is gone, including when there was nothing to delete;
+    /// false when the request did not land, so the caller must not say it was deleted.
+    /// </summary>
     public async Task<bool> ForgetAsync(SyncKeys keys, CancellationToken ct = default)
     {
         try
@@ -194,8 +205,7 @@ public sealed class SyncTransport
             var response = await _http.PostAsJsonAsync(
                 "sync_forget", new { doc_id = keys.Id, doc_auth = keys.Auth }, Json, ct);
 
-            if (!response.IsSuccessStatusCode) return false;
-            return await response.Content.ReadFromJsonAsync<bool>(Json, ct);
+            return response.IsSuccessStatusCode;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {

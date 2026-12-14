@@ -1815,7 +1815,9 @@ else
         foreach (var m in new[] { _sweep, _images, _keys })
         {
             if (m is null) continue;
-            try { await m.InvokeVoidAsync("dispose"); await m.DisposeAsync(); }
+            // The host is passed to all three: gridkeys returns early without it, and the others
+            // ignore the argument.
+            try { await m.InvokeVoidAsync("dispose", _gridEl); await m.DisposeAsync(); }
             catch (JSDisconnectedException) { }
             catch (JSException) { }
         }

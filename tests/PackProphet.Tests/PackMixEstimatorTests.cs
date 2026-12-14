@@ -29,6 +29,25 @@ public class PackMixEstimatorTests
     }
 
     [Fact]
+    public void A_reprint_originates_in_the_set_that_first_printed_it()
+    {
+        // A4b-10 reprints A2b-3: one ownership key, credited to A2b, never to the Deluxe set.
+        Assert.Equal("A2b", Estimator.OriginSet(Ix.ByKey["A4b-10"].OwnershipKey));
+        Assert.Null(Estimator.OriginSet("no-such-card"));
+    }
+
+    [Fact]
+    public void Rung_rates_count_everything_a_pack_gives_reprints_included()
+    {
+        // Every card a pack can give lands on some rung, so the rungs add up to the whole pack;
+        // and the Deluxe regular pack's last slot is a guaranteed four-diamond.
+        var rungs = Estimator.RungRatesPerPack("A4b");
+        Assert.Equal(Snapshot.Odds().ExpectedCopies("A4b:Deluxe").Values.Sum(), rungs.Values.Sum(), 9);
+        Assert.True(rungs[Ix.Ladder.IndexOf("RR")!.Value] >= 0.9);
+        Assert.Empty(Estimator.RungRatesPerPack("not-a-set"));
+    }
+
+    [Fact]
     public void Says_nothing_from_an_empty_collection()
     {
         // No evidence means no estimate. A split of zero across every set would be read as a

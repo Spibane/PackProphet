@@ -87,9 +87,15 @@ function onUp(e) {
     clearPaint();
     if (hi > lo) {
         // Real sweep. Swallow the click that follows so the tap handler in Blazor
-        // does not also increment the tile the finger happened to lift over.
-        window.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); },
-            { capture: true, once: true });
+        // does not also increment the tile the finger happened to lift over. A touch drag
+        // may fire no click at all, or fire it a task later (Android's gesture tap), so the
+        // swallower waits for that and is dropped on the next press or after 400 ms: left
+        // armed, it would eat the user's next real tap anywhere in the app.
+        const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
+        const disarm = () => window.removeEventListener('click', swallow, true);
+        window.addEventListener('click', swallow, { capture: true, once: true });
+        window.addEventListener('pointerdown', disarm, { capture: true, once: true });
+        setTimeout(disarm, 400);
         dotnet.invokeMethodAsync('ApplySweep', lo, hi);
     }
     fromIdx = toIdx = -1;

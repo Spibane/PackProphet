@@ -21,8 +21,8 @@ public sealed record PackStanding(
     int DemandsServed,
     IReadOnlyDictionary<int, int> MissingByTier)
 {
-    public string Set => PackKey.Split(':')[0];
-    public string PackName => PackKey.Split(':')[1];
+    public string Set => CardIndex.SplitPackKey(PackKey)?.Set ?? PackKey;
+    public string PackName => CardIndex.SplitPackKey(PackKey)?.Pack ?? "";
 }
 
 /// <summary>Ranks packs against a target, and prices the target overall.</summary>

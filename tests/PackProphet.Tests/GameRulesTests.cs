@@ -81,13 +81,6 @@ public class GameRulesTests
     }
 
     [Fact]
-    public void EmptyStaminaPool_TakesSixtyHoursToRefill()
-    {
-        // Underpins the "no rush until Thursday" framing of the at-cap warning.
-        Assert.Equal(TimeSpan.FromHours(60), GameRules.StaminaFullRefill);
-    }
-
-    [Fact]
     public void GoldFlair_NeedsTenCopiesOfAOneToThreeDiamond()
     {
         Assert.True(GameRules.EarnsGoldFlair("Diamond", 1, 10, isPromo: false));

@@ -47,13 +47,18 @@ export default {
         const call = new URL(request.url).pathname.replace(/^\/+/, '');
         if (!CALLS.has(call)) return refuse(404, 'no such call', cors);
 
-        // Per address, before anything is forwarded. Optional so the worker still runs with the
-        // binding unconfigured -- a deploy that silently had no limiter would be worse than one
-        // that fails loudly, so the readme says to check it.
+        // Per address, before anything is forwarded. Optional, by choice: a deploy from the
+        // dashboard editor drops the binding (see wrangler.toml), and sync running unlimited beats
+        // sync refusing every call. The readme's check for 429s after a deploy is what catches it.
         if (env.RATE_LIMIT) {
             const who = request.headers.get('CF-Connecting-IP') ?? 'unknown';
             const { success } = await env.RATE_LIMIT.limit({ key: who });
             if (!success) return refuse(429, 'too many requests', cors);
+        }
+
+        // Refused on the declared size before the body is read into memory.
+        if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) {
+            return refuse(413, 'too large', cors);
         }
 
         const body = await request.text();

@@ -12,27 +12,9 @@ public class PointsLedgerTests
     private static RarityPlan All => RarityPlan.Uniform(Ix.Ladder.Everything);
 
     [Fact]
-    public void PointsAccrueAtFivePerPack()
+    public void ACappedBalance_EarnsNothingMore()
     {
-        var earned = Ledger.EarnedFrom([("A1", 10)]);
-        Assert.Equal(50, earned["A1"]);
-    }
-
-    [Fact]
-    public void PromoPacksEarnNothing()
-    {
-        var earned = Ledger.EarnedFrom([("PROMO-A", 100), ("A1", 2)]);
-        Assert.False(earned.ContainsKey("PROMO-A"));
-        Assert.Equal(10, earned["A1"]);
-    }
-
-    [Fact]
-    public void PointsAreCapped_AndPacksOpenedWhileCappedEarnNothing()
-    {
-        var earned = Ledger.EarnedFrom([("A1", 10_000)]);
-        Assert.Equal(GameRules.PackPointsCap, earned["A1"]);
-
-        var state = Ledger.Describe("A1", earned["A1"], new Collection(), All);
+        var state = Ledger.Describe("A1", GameRules.PackPointsCap, new Collection(), All);
         Assert.True(state.AtCap);
         Assert.Equal(0, state.PacksUntilCap);
     }
@@ -43,15 +25,6 @@ public class PointsLedgerTests
         var state = Ledger.Describe("A1", GameRules.PackPointsCap - 20, new Collection(), All);
         Assert.False(state.AtCap);
         Assert.Equal(4, state.PacksUntilCap);   // 20 points remaining at 5 per pack
-    }
-
-    [Fact]
-    public void PointsAreScopedToTheirOwnSet()
-    {
-        // Points earned from A1 packs cannot buy an A2 card, so each set is tracked alone.
-        var earned = Ledger.EarnedFrom([("A1", 100), ("A2", 2)]);
-        Assert.Equal(500, earned["A1"]);
-        Assert.Equal(10, earned["A2"]);
     }
 
     [Fact]
@@ -145,6 +118,21 @@ public class PointsLedgerTests
         Assert.All(row.AffordableNow, card =>
             Assert.Equal("Diamond",
                 Ix.Ladder.Rungs.First(r => r.Codes.Contains(card.Rarity)).Group));
+    }
+
+    [Fact]
+    public void Describe_HonoursAFoilSettingOfZero()
+    {
+        // Foils excluded from the target are not "still wanted", whatever their rung asks for.
+        var foils = new FoilPolicy(Snapshot.Odds().FoilOwnershipKeys, 0);
+        var plan = RarityPlan.Uniform(Ix.Ladder.ByGroup("Diamond"));
+
+        var withFoils = Ledger.Describe("A4b", GameRules.PackPointsCap, new Collection(), plan);
+        Assert.Contains(withFoils.AffordableNow, c => foils.Keys.Contains(c.OwnershipKey));
+
+        var without = Ledger.Describe("A4b", GameRules.PackPointsCap, new Collection(), plan, foils);
+        Assert.NotEmpty(without.AffordableNow);
+        Assert.DoesNotContain(without.AffordableNow, c => foils.Keys.Contains(c.OwnershipKey));
     }
 
     [Fact]

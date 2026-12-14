@@ -70,7 +70,7 @@ series, or a hand-picked chase list.
   it, and the state of all three routes into it: packs, that set's pack points, and how many of the
   missing cards are tradeable. One panel per set, each leading with its own figure, because the
   figures do not add up: a set can be three cards short and four hundred packs away, if those three
-  are Crowns. There is deliberately **no total and no finish-everything date** — cards are cards and
+  are Crowns. There is deliberately **no total and no finish-everything date**: cards add up and
   the page counts them, but packs of one set are not packs of another, and the daily allowance is
   shared. Expand a set to see what is left by rarity rung, with the rungs you collect none of drawn
   as gaps rather than zeroes
@@ -109,7 +109,7 @@ series, or a hand-picked chase list.
   promo set currently being filled, one tap per copy, owned ones included because a promo can be
   earned twice. Newest rather than *currently on offer*: no dataset carries an event calendar, but
   promo numbers are issued in release order, so recency is exact where availability is not
-  knowable at all — and the panel says so
+  knowable at all, and the panel says so
 - **Decks** — import one by screenshotting the in-game share code, decoded in the browser; or build
   one by hand with live legality checking and a search covering rules text and card type as well as
   names ("what puts something to Sleep", "show me the Supporters"). Export back to a scannable code
@@ -117,7 +117,7 @@ series, or a hand-picked chase list.
 - **Chase lists** — any set of cards you want: chase cards, a binder page, the alternate arts of one
   Pokémon, priced by the same engine as a rarity target. Chase lists want a particular **printing**,
   unlike decks: wanting the alternate art is not satisfied by owning the plain one
-- **Chase lists share as a link**, with nothing uploaded — the list travels entirely inside the link.
+- **Chase lists share as a link**, with nothing uploaded; the list travels entirely inside the link.
   It shows only what is wanted, never your own collection, and if the person opening it has their own
   PackProphet collection loaded it highlights which of it they already own. Or **copy it as a few
   lines of text** for the chat threads these trades actually happen in: what is still short, set and
@@ -190,28 +190,28 @@ one place that then asks what you meant:
   so over a few hundred packs of one booster a genuinely identical hand is percentage points rather
   than nothing, and the date of the earlier one is named so you can settle it. Card identity rather
   than pixels, because a file hash would miss a re-crop or a second shot of the same still screen
-- **Only a card's window is fingerprinted** — everything but the outer frame and the bottom sixth —
+- **Only a card's window is fingerprinted** (everything but the outer frame and the bottom sixth)
   because a card on screen is not its artwork file. The game draws a gold flair border over any card
   held ten times or more and prints a copy-count badge across the bottom. Measured on a real
   screenshot, this recognises six of six whole cards at 4 to 12 bits of 128, flair and all; sampling
   the whole card managed one in nine
-- **Every box is rebuilt from what all the cards on screen agree about** — the median size, the median
-  row and column — because one card's own outline is measured eight pixels differently from its
+- **Every box is rebuilt from what all the cards on screen agree about** (the median size, the median
+  row and column) because one card's own outline is measured eight pixels differently from its
   neighbour's, and eight pixels is enough to change its fingerprint completely. Cards are found by
   their colour and texture against the page in the first place
 - **A card is not always found by looking at it.** A white-bodied card has no colour to catch and only
-  sparse text, so the mask misses it entirely — it is read because the other cards in its row fix the
+  sparse text, so the mask misses it entirely; it is read because the other cards in its row fix the
   row's phase and the column pitch says where the remaining slots must be. The fingerprint then
   decides whether a card is there, rather than the mask
 - **Nine crops per card, and the most confident one wins.** A card's box is only ever located to
-  within a few pixels and the fingerprint has no tolerance for that — three pixels is worth ten bits
-  or more — so each card is offered to the matcher nudged three pixels each way. Every crop still has
+  within a few pixels and the fingerprint has no tolerance for that (three pixels is worth ten bits
+  or more), so each card is offered to the matcher nudged three pixels each way. Every crop still has
   to clear the same threshold and margin on its own, so more crops cannot manufacture a confident
   answer
 - **Copy counts are read completely or not at all.** The three-across list gives up how many copies
   you hold, read off the badge the game prints on each card. Ten shapes in a fixed-pitch font is a far
-  easier problem than card art, and a far less forgiving one — 1 recorded where the badge said 14 is
-  silent — so a count is never read in part
+  easier problem than card art, and a far less forgiving one (1 recorded where the badge said 14 is
+  silent), so a count is never read in part
 - **Fingerprints are the one piece of card data that cannot be newer than the deploy**, since
   generating one means downloading the art. Card lists come live from the CDN, so a set can be
   browsable and unrecognisable at the same time; the page says which sets those are and when the table
@@ -251,7 +251,7 @@ The host stores ciphertext it has no way to read. That is also the trade: **lose
 stored copy is unrecoverable.** The collection on each paired device is untouched either way, and a
 JSON export is still the backup that survives everything.
 
-### Merging, not overwriting
+### Three-way merge
 
 Two devices edited apart have to be reconciled, not ranked. Sync keeps the last state both devices
 agreed on and does a three-way merge against it, so "changed here" is distinguishable from "changed
@@ -279,7 +279,7 @@ Sync is disabled unless the build names a Supabase project, which is why a clone
 is local-only out of the box. To enable it:
 
 1. Create a Supabase project and run [`db/sync.sql`](db/sync.sql) in its SQL editor. It creates one
-   table with row-level security and **no policies** — PostgREST cannot touch it — plus the three
+   table with row-level security and **no policies** (PostgREST cannot touch it), plus the three
    `security definer` functions that are the entire API.
 2. Set two **repository variables** (Settings → Secrets and variables → Actions → Variables):
    `PACKPROPHET_SYNC_URL` and `PACKPROPHET_SYNC_KEY`. The deploy workflow substitutes both into
@@ -290,7 +290,7 @@ is local-only out of the box. To enable it:
    over `appsettings.json`.
 
 Variables rather than secrets, deliberately. The browser has to send the anon key to Supabase on
-every request, so it is public the moment the site is deployed — it identifies the project and
+every request, so it is public the moment the site is deployed; it identifies the project and
 grants nothing without a pairing code. Filing it as a secret would dress that up as something it is
 not. What keeping it out of the tree does buy is a rotation that costs a settings change rather than
 a commit, and a git history that never carried it.
@@ -305,7 +305,7 @@ One bar above every page, for the two cases where the site knows something the p
 **Derived.** The app's own data ages at three rates by design: card data is fetched live, card art
 is a manual commit in a second repository, and card detail is a separate 4.4 MB table topped up per
 set. So for days after a release the app knows a card exists, cannot draw it, and cannot say what it
-does. The bar names the set and which of the two is missing — as one sentence, because a new set is
+does. The bar names the set and which of the two is missing, as one sentence, because a new set is
 usually missing both and two notices would mean dismissing one to reveal the other.
 
 If the live database could not be reached at all it says that instead: the visible symptom of
@@ -320,15 +320,15 @@ Screenshot recognition is not on it either, for a different reason: deciding whe
 means parsing the 150 KB fingerprint table, which is the one piece of card data deliberately kept
 off the boot path, and the import page already says so above its own file picker.
 
-Detail coverage is computed on the spot. Art coverage cannot be — the app cannot see a missing image
-without requesting it, and probing 3,879 of them to decide whether to show one sentence is absurd —
-so `tools/vendor-gap-art.py` writes what it found into `art/index.json` during the deploy, which is
+Detail coverage is computed on the spot. Art coverage cannot be: the app cannot see a missing image
+without requesting it, and probing 3,879 of them to decide whether to show one sentence is absurd.
+So `tools/vendor-gap-art.py` writes what it found into `art/index.json` during the deploy, which is
 the one place that already knows. That listing asks the art repository for a set's *directory*, so a
 set it has started and not finished looks complete: this under-reports and never over-reports, which
 is the right direction for a claim made on every page.
 
 **Authored, for the rest.** An outage, a feature that has started failing, or a pack that launched
-before the card database published it — the last of which nothing derived can see, since the app
+before the card database published it. Nothing derived can see the last of these, since the app
 cannot know about a set it has never heard of.
 
 Set the repository variable `PACKPROPHET_NOTICE_GIST` to a gist's **raw URL without the revision
@@ -356,7 +356,7 @@ The gist holds a list, even for one notice:
 ]
 ```
 
-`id` is required and is what a dismissal is remembered against — reuse it to edit a notice, change
+`id` is required and is what a dismissal is remembered against; reuse it to edit a notice, change
 it to post a new one. `level` is `info`, `warning` or `problem`; anything unrecognised reads as
 `info`, so a typo there still shows the notice. `until` is an inclusive `yyyy-MM-dd` and optional,
 but a date that cannot be parsed **drops** the notice: that field is the only thing that makes one
@@ -367,8 +367,7 @@ This feed is the only text in the app that neither the build nor the user wrote,
 that way. Every check is in `NoticeFeedReader` with an assertion against it, and every ambiguity
 resolves to showing nothing.
 
-**One notice at a time.** Two rows above every page is two rows on every page, and a reader told
-two things at once acts on neither, so the most severe wins and an authored notice breaks a tie.
+**One notice at a time.** Two rows above every page is two rows on every page, so the most severe wins and an authored notice breaks a tie.
 Dismissing is per subject rather than per feature — hiding one release's notice leaves the next
 one's free to appear — and only a `problem` interrupts a screen reader.
 
@@ -417,7 +416,7 @@ dotnet test                                        # 961 tests
 and card names are sorted and searched, so a Debug-only difference would mean search behaving
 differently in production. The cost is a native relink on every build.
 
-> The dev server captures its static-asset manifest at startup, so **restart it after a rebuild** —
+> The dev server captures its static-asset manifest at startup, so **restart it after a rebuild**;
 > otherwise the newly fingerprinted `_framework` files 404.
 
 ## URLs
@@ -474,12 +473,12 @@ If the live site was built against an older one it starts a deploy, which pulls 
 out of the release archive, so a new set has its pictures on the site within hours and without a
 commit. When the release is newer than the vendored snapshot, and weekly regardless, it also
 refreshes the snapshot, fingerprints cards the table has never seen, and opens one pull request. The pull request body lists
-every set the table still does not cover completely, with counts — a set far short of its card count
+every set the table still does not cover completely, with counts: a set far short of its card count
 is artwork upstream has not published yet, and a later run picks it up.
 
 It runs `tools/vendor-gap-art.py` first and hands the generator the directory, because the only set
 the job has work to do for is the newest one and that is reliably the set the art CDN has **not**
-published — card data ships in days, art is a manual commit weeks later. Without it B4a sat at 0 of
+published (card data ships in days; art is a manual commit weeks later). Without it B4a sat at 0 of
 110 fingerprinted and 0 of 110 typed while every other set was complete, with its art available the
 whole time in the release archive the deploy already reads.
 
@@ -517,8 +516,8 @@ outage and writes nothing.
   regions and measures each one; it does not know what a card is. Which card a slot holds, whether it
   is owned, which in-game screen this is and what to tell the user are all decided in
   `PackProphet.Core.Vision`, where they are asserted from hand-written measurements with no browser
-  and no image. The fingerprint itself is computed on both sides — in Core for the generated table, in
-  JavaScript for the screenshot — and the two are pinned to a shared golden vector, because a hash
+  and no image. The fingerprint itself is computed on both sides (in Core for the generated table, in
+  JavaScript for the screenshot), and the two are pinned to a shared golden vector, because a hash
   computed a different way is not a near miss, it is a different card
 - **Bootstrap is vendored as exactly the two files `index.html` links.** The Blazor.Bootstrap
   component package was dropped and nothing replaced it
@@ -536,7 +535,7 @@ Phases 1 and 2 are complete. See [CHANGELOG.md](CHANGELOG.md).
   names on every control, a text alternative for the chart), importing a collection from another
   tracker and exporting it again (Settings &rarr; import/export, or `/collection/import`), budget
   allocation across packs ("Which pack" &rarr; splitting a budget), and shareable read-only chase-list
-  links (a chase list's own page &rarr; share this list) — the recipient sees what is wanted and, if
+  links (a chase list's own page &rarr; share this list). The recipient sees what is wanted and, if
   they have their own collection loaded, which of it they already own
 - **Phase 4** — under way ahead of Phase 3's remaining localisation, since it is the larger feature.
   Done: screenshot recognition of the card list, a pack's five cards and a Wonder Pick line-up

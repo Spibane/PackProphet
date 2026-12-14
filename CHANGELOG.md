@@ -31,8 +31,7 @@ until then the minor number tracks the roadmap phase.
   sized to their contents, and the contents are clamped to fit: the sentence to three lines, the
   rarity line to one, the caveats to two. A band that grows to its content puts one panel out of
   step with the one beside it, and then the figure, the bar and the buttons all sit at a different
-  height in each — which is the difference between twenty-one panels and one panel shown twenty-one
-  times. An expanded panel is no longer allowed to stretch the panels beside it either; a shut panel
+  height in each. An expanded panel is no longer allowed to stretch the panels beside it either; a shut panel
   is the same height whatever its neighbours are doing
 - **A set whose odds nobody has published says so, rather than "not sold in packs".** The two are
   not the same statement: one is a gap in the data that the pack ranking can close by borrowing
@@ -50,7 +49,7 @@ until then the minor number tracks the roadmap phase.
   palette, and in the scope picker on four pages
 - **Every destination has a mark, in all three places destinations appear.** The tab bar had a
   glyph apiece and the desktop row had none, so the two navs agreed about what they contained and
-  disagreed about how it looked — and the mark is the part you learn. The More menu had none at all.
+  disagreed about how it looked, and the mark is the part you learn. The More menu had none at all.
   All of them come from one component now, for the reason the booster pack already did: path data
   copied into two files disagrees with itself after the first tweak
 - **The nine marks in the More menu were drawn against each other, not one at a time.** Six had an
@@ -376,7 +375,7 @@ until then the minor number tracks the roadmap phase.
   code is shown — there is no account to recover it from, so losing the code loses the stored copy,
   though never the collection on any paired device
 - **Two devices are merged against what they last agreed on, not ranked by who wrote last.**
-  Last-writer-wins is not sync: log a pack on a phone, tick two cards on a laptop, and whichever
+  Last-writer-wins loses work: log a pack on a phone, tick two cards on a laptop, and whichever
   pushed second erases the other's afternoon. Sync keeps the last state both devices shared and does
   a three-way merge against it, so "changed here" is distinguishable from "changed there". Card
   counts go to whoever moved them, and to the higher figure when both did — a tracker that forgets a
@@ -395,7 +394,7 @@ until then the minor number tracks the roadmap phase.
   by returning a sentence, and the settings page rendered failures from `Sync.Message` -- two error
   channels, and three of the exits only wrote to the one nothing was reading. A mistyped code, an
   empty field and a code for a document that does not exist each produced a perfectly good
-  explanation that was computed and dropped, so the click did nothing observable whatsoever. Every
+  explanation that was computed and dropped, so the click did nothing observable. Every
   exit now reports through the one channel the page renders, an empty field is told to type the code
   rather than that what it typed was invalid, and the field stays up afterwards so the code can be
   corrected instead of retyped
@@ -479,7 +478,7 @@ until then the minor number tracks the roadmap phase.
   short of a card by up to a block but never reach past one. Measured by putting exactly that error
   on the one pack reveal whose cards *are* in the fingerprint table: 3 of 5 read without the grown
   crops and 4 of 5 with them, at 3 to 9 bits where the true box scores 4 to 11. Growing by half a
-  block recovers nothing, so the whole block is what does the work
+  block recovers nothing
 - **What is still open is written down rather than rounded up.** The assembled lattice reads 172x240
   where the same screen measures 176x245, because nothing in a picture of only pale cards ever
   reaches a card's border. No wrong answers come of it — the nearest fingerprint to any of that
@@ -511,8 +510,8 @@ until then the minor number tracks the roadmap phase.
   The grid tile takes the same outline behind the set and number it already showed, plus the card's
   name above them wherever the tile is at least 130px wide — which is where a wrapped name is read
   rather than deciphered, and which on a phone is the only place the name is drawn at all. The 32px
-  list thumbnail, which showed nothing at all, takes the outline alone. One drawn language, whether
-  the CDN is a day behind on a new set or a single scan is missing
+  list thumbnail, which showed nothing at all, takes the outline alone. The same stand-in covers a CDN a day behind on a new set and a
+  single missing scan
 
 - **A muted error that is provably not this page's is counted rather than shown.** Cross-origin
   throw, no wrapper caught anything, no cross-origin subresource on the page: that is the signature
@@ -590,7 +589,7 @@ until then the minor number tracks the roadmap phase.
   fails the build rather than quietly escaping the wrappers and costing another round of this
   months later, when the only symptom would be one more report with nothing in it
 - **The app has a palette of its own, and it is the default.** *Paper* is warm neutral surfaces
-  and ONE accent. Three stacked warm greys carry the depth, the ink is a near-black rather than a
+  and one accent. Three stacked warm greys carry the depth, the ink is a near-black rather than a
   tinted one, no trim or divider carries a hue, and Pokéball red appears only where something is
   chosen or wants care — which leaves card art as the only saturated thing on a page of cards.
   *Slate* is the greys and blues the app shipped with, unchanged, for anyone who preferred them
@@ -614,8 +613,8 @@ until then the minor number tracks the roadmap phase.
   does not.** Greyscale mapped the icon's indigo tile to `#454545`: 8.6:1 against the light bar and
   1.7:1 against the dark one, so it needed a second rule inverting it in dark to stay visible at
   all. One colour that is already the body colour cannot be under-contrasted against a surface the
-  body text is readable on. The test that guarded the filter is replaced by the invariant with teeth
-  — the mark names no colour of its own — asserted over the markup, since a hardcoded fill is a
+  body text is readable on. The test that guarded the filter is replaced by one asserting over the markup
+  that the mark names no colour of its own, since a hardcoded fill is a
   property of how the SVG is written. Hidden under slate, which shipped without a mark, and the
   browser tab keeps the icon in full colour
 - **The mark was called `.mark`, and Bootstrap owns that name.** `.mark, mark` is the highlight
@@ -630,7 +629,7 @@ until then the minor number tracks the roadmap phase.
   own guard — the check must fire on `mark`, `badge` and `btn`
 - **The mark is 1.3rem against the wordmark's 1rem**, so it reads as slightly the larger of the two
   without outgrowing a bar whose controls are 2rem, and in rem so it tracks a reader's type scale
-- **It is a SECOND setting rather than two more values on light/dark**, because every palette has a
+- **It is a second setting rather than two more values on light/dark**, because every palette has a
   light and a dark form: picking a look does not pick a brightness with it, and someone whose phone
   flips at sunset keeps the palette they chose. Chosen on **Settings › Appearance** or from the
   command palette; the top bar keeps its one cycling button for light and dark, since it is already
@@ -639,7 +638,7 @@ until then the minor number tracks the roadmap phase.
   `--bs-primary` is "chosen" — selection, active, focus, and the 6–22% tints that mark an owned card
   or one already in a deck — and `--bs-danger` is "careful". Both are red, two-to-one apart in
   luminance. That is deliberate: a second saturated hue is what made the first attempt at this skin
-  read as a logo painted onto a layout. The cost is honest — this skin tells "save" from "delete"
+  read as a logo painted onto a layout. In exchange, this skin tells "save" from "delete"
   by weight where slate had blue against red — so a test now pins the gap at 1.8:1 and asserts
   which of the two is the deeper one, in both brightnesses, because the roles invert between them:
   on a near-black page a deep burgundy cannot also be the border of the storage alarm
@@ -651,13 +650,13 @@ until then the minor number tracks the roadmap phase.
   tab bar already separate themselves with a fill, so their hard 3.4:1 rule drops to a hairline and
   a two-layer shadow does the lifting. The border stays 1px and only changes colour: the tab bar's
   height is reserved by `main` as `--tab-bar-h + 1px` and the desktop More menu positions itself
-  under the top bar, so a border that changed WIDTH would hide a strip of the last row of content
+  under the top bar, so a border that changed width would hide a strip of the last row of content
   behind the bar on every phone
 - **Both palettes are measured, not eyeballed.** The contrast test covers the new skin the same way
   it covers the old one, and reads the surfaces out of the stylesheet rather than remembering them:
   every outline button, every filled button's white label, the quietest copy, the want heart, the
-  count badge, the structural border, and the accent in its ink form. Twenty-two new cases. Two are
-  worth naming — the paper dark border is a deliberate 3.3:1 where Bootstrap's own dark border
+  count badge, the structural border, and the accent in its ink form. Twenty-two new cases. Among
+  them, the paper dark border is a deliberate 3.3:1 where Bootstrap's own dark border
   manages 1.9:1, because a near-black page flattens a faint edge more than a light one does; and
   the dark accent needs a second value for its six text uses, since fill-safe under white text
   measures 3.4:1 as text on the raised surface
@@ -672,7 +671,7 @@ until then the minor number tracks the roadmap phase.
   around the page.
 
   Recorded next to it, because it looks like a stale value and is not: iOS insets the app icon
-  inside a white tile in the Add to Home Screen PREVIEW sheet, and none of this affects it. A
+  inside a white tile in the Add to Home Screen preview sheet, and none of this affects it. A
   control carrying the icon declarations from before any of these changes and a candidate declaring
   `purpose: "maskable"` icons were added side by side on an iPhone: both previewed inset, and both
   landed on the home screen correctly and full-bleed. So the preview is iOS's own presentation, it
@@ -720,7 +719,7 @@ until then the minor number tracks the roadmap phase.
   public, documented, and called from nowhere
 - **The screenshot import takes several pictures at once.** A sitting is several pictures: packs
   get opened in a run, Wonder Picks come in a batch, and the My Cards list runs past one screenful
-  so shooting it in a few goes is the normal case rather than the exception. Up to twenty per go,
+  so shooting it in a few goes is the normal case. Up to twenty per go,
   each read on its own and reported under its own filename, with a failure naming the file it came
   from rather than saying "that file" beside four others. Choosing a different card layout still
   re-reads the whole batch for free, because the pixels were measured once and only their meaning
@@ -799,8 +798,7 @@ until then the minor number tracks the roadmap phase.
   150 KB text file. No model, no service, nothing uploaded, and it works offline — the fingerprint
   table and the reader are both precached, which is asserted rather than assumed
 - **Each import sits where its answer is useful**, rather than in one place that then asks what you
-  meant. The same five cards mean different things in different places, and a choice offered in the
-  wrong place is a wrong answer waiting to happen:
+  meant. The same five cards mean different things in different places:
   | Screen | Where the import is | What it does |
   | --- | --- | --- |
   | Opening Results | Log a pack | Works out which pack from the cards, and fills the log in |
@@ -851,8 +849,8 @@ until then the minor number tracks the roadmap phase.
   since 0.1.0 that the artwork filename is a card's identity, and `CardIndex` counts 3,546 ownable
   cards among 3,761 entries on the strength of that claim. Fingerprinting every card's art arrives at
   the same number from the pixels: **3,546 distinct fingerprints**, with 214 of them shared by 429
-  entries, because a reprint is the same picture. Two independent routes to one answer, and now a
-  test
+  entries, because a reprint is the same picture. A test now holds the two counts
+  equal
 - **Only a card's window is fingerprinted, not the whole card**, and this is the change that made
   recognition work on a real screenshot at all. A card on screen is not its artwork file: the game
   draws a gold flair border over any card held ten times or more, prints a copy-count badge across
@@ -895,7 +893,7 @@ until then the minor number tracks the roadmap phase.
   Every crop still has to pass the same test on its own — close enough, and clear of the next
   different card by the full margin — so nine crops cannot turn a doubtful reading into a confident
   one. Among those that pass, the **nearest** wins. Taking the one with the widest margin was tried
-  and is a trap: margin alone ignores distance, so a crop where the card is 40 bits away and
+  and fails: margin alone ignores distance, so a crop where the card is 40 bits away and
   everything else is 43 beats one where it is 4 bits away and clear by 20. The centre crop is tried
   first and short-circuits when it already identifies the card comfortably, because nine passes over
   3,761 fingerprints per cell is seconds of work on a phone
@@ -926,7 +924,7 @@ until then the minor number tracks the roadmap phase.
   card size and the rows and columns are rebuilt from what all the cards agree on, and every box comes
   from that. Which statistic to agree by took measuring: the **median** of the region sizes is right
   on one fixture and eight pixels small on another, because the mask can fall short of a card's edge
-  but never reach past one — so a **high quantile** is the honest one, and it gives the same 192x268
+  but never reach past one — so a **high quantile** is the right one, and it gives the same 192x268
   for both. Rows are anchored from the **bottom** edge, which under-reaches least, and only from
   cards the screen shows whole: one row cut off at the bottom of the screen, used as an anchor, moved
   every other row by 40 bits' worth.
@@ -934,8 +932,7 @@ until then the minor number tracks the roadmap phase.
   slots are placed across a full-width list, which is what lets the five-across view say what is
   missing
 - **The card box is measured once per screenshot, not once per slot.** This was a real bug, found
-  only by testing against real artwork, and it is worth recording because everything synthetic
-  passed. The first version cut each card out of its slot by eating uniform lines inward from the
+  only by testing against real artwork; everything synthetic passed. The first version cut each card out of its slot by eating uniform lines inward from the
   slot's edges — but "uniform" is a property of the card, not of the gutter. A card with a bright
   border stopped the trim dead; a card whose border blended into the dark background had the trim eat
   into its artwork until it hit its own safety cap. The same thirteen cards that fingerprint **0 bits**
@@ -1117,7 +1114,7 @@ until then the minor number tracks the roadmap phase.
   The logo is 36px tall and the strip about 42px, because a 256x113 wordmark scaled to the cap height
   of the label beside it is a smudge. The set tabs keep their booster wrapper instead: a tab holds
   its picture beside a code and a percentage, and the sliver that leaves is the wrong shape for
-  lettering. Same set, two pictures, because the two places have opposite shapes to fill
+  lettering
 - **The tile is the art again.** The count, the info button and the heart were all badges over the
   artwork, covering three corners of the only thing the grid layout exists to show. At desk widths
   they sit in a caption strip under the picture — heart, **card name**, count. The name replaces the
@@ -1200,7 +1197,7 @@ until then the minor number tracks the roadmap phase.
 - **The want column's header in list view had no accessible name.** Blank on screen is right; a
   column header announced as nothing is not
 - **White on the count badge sits at exactly 4.50:1**, which passes and could not pass by less, so it
-  is now pinned by a test rather than by luck
+  is now pinned by a test
 - **The sticky bars were hiding what sticks under them.** The set strip and the list view's column
   headers were both pinned at `top: 0` beneath a toolbar that is also pinned there and paints over
   them — so both vanished on the first scroll, which is the state they exist for. CSS cannot express
@@ -1320,7 +1317,7 @@ until then the minor number tracks the roadmap phase.
   irregular — so a file it accepts would mean vendoring 3,546 of another project's database keys,
   and a stale copy would write correct-looking counts against the wrong cards, in the one column
   a person could not check
-- Probing that format turned up something worth recording: their 3,761 entries carry only
+- Probing that format also showed that their 3,761 entries carry only
   **3,546 distinct `internal_id` values**, and `A4b-1` shares one with `A1-1`. Their internal id
   is an ownership key. Two projects reached the same conclusion independently — that a card
   re-listed in a later set is one card — from the same published data

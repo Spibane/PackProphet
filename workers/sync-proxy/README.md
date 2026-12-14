@@ -7,7 +7,7 @@ The front door for cloud sync, so the app does not have to carry a key.
 Sync is sound where it matters: the collection is encrypted on the device, the table has
 row-level security with no policies, and the only reachable surface is three functions that each
 demand a token derived from the pairing code. None of that stops someone **calling** those
-functions, because a page with no sign-in needs a credential to reach a database at all — so the
+functions, because a page with no sign-in needs a credential to reach a database at all, so the
 Supabase anon key shipped inside the app, where anyone could read it.
 
 A call costs the project's quota whether or not it succeeds, and nothing in the database can
@@ -27,7 +27,7 @@ This worker moves the key out of the page and the refusal in front of Supabase.
 
 It reads nothing. The payload is ciphertext it could not open if it tried.
 
-It is **not** a secret itself. Anyone can call it — the app is public. What changes is that every
+It is **not** a secret itself. Anyone can call it, since the app is public. What changes is that every
 call is counted and capped, and there is no way round it, because the key that would let you go
 direct is no longer in the page.
 

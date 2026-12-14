@@ -140,6 +140,19 @@ public class ResourcePlanTests
         Assert.Equal(0, spend.Unpaid);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Spending_keeps_the_progress_toward_the_next_unit(int units)
+    {
+        // Empty, entered 11 hours ago: the next unit is an hour away, and a spend must not
+        // restart that clock at twelve.
+        var now = Noon.AddHours(11);
+        var spend = ResourcePlan.Spend(Pool(0, hourglasses: 24, asOf: Noon), units, now);
+
+        Assert.Equal(TimeSpan.FromHours(1), ResourcePlan.Project(spend.Pool, now).UntilNext);
+    }
+
     [Fact]
     public void Hourglasses_cover_what_the_balance_cannot()
     {

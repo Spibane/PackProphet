@@ -184,9 +184,14 @@ public static class ResourcePlan
 
         // Restamped even when nothing was spent, because the projected balance is what is being
         // stored: leaving the old timestamp on it would add the same regeneration a second time.
+        // Backdated by the progress toward the next unit, which stamping plain `now` would throw
+        // away; a full pool had none, as it was not regenerating.
         var after = new ResourcePool(
             outlook.Balance - fromBalance,
-            outlook.Hourglasses - spent).AsOfNow(now);
+            outlook.Hourglasses - spent)
+        {
+            AsOf = outlook.UntilNext is { } untilNext ? now - (GameRules.StaminaRegen - untilNext) : now,
+        };
 
         return new PoolSpend(after, fromBalance, bought, spent, uncovered - bought);
     }

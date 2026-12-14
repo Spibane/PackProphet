@@ -532,6 +532,28 @@ public class StateMergeTests
     }
 
     [Fact]
+    public void A_spend_stamped_with_the_same_time_still_reaches_the_other_device()
+    {
+        // A spend keeps the pool's AsOf to preserve regeneration progress, so the timestamp ties.
+        // The device that did nothing must take it rather than keep its own pre-spend pool.
+        var noon = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        var ancestor = AppState.Fresh();
+        ancestor.Profiles[0] = ancestor.Profiles[0] with
+        {
+            Resources = ancestor.Active.Resources with { Wonder = new ResourcePool(3, 0) { AsOf = noon } },
+        };
+
+        var local = Clone(ancestor);
+        var remote = Clone(ancestor);
+        remote.Profiles[0] = remote.Profiles[0] with
+        {
+            Resources = remote.Active.Resources with { Wonder = new ResourcePool(2, 0) { AsOf = noon } },
+        };
+
+        Assert.Equal(2, StateMerge.Merge(local, remote, ancestor).State.Active.Resources.Wonder.Balance);
+    }
+
+    [Fact]
     public void Points_recorded_for_different_sets_are_not_a_conflict()
     {
         var ancestor = AppState.Fresh();

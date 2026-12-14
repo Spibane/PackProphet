@@ -701,7 +701,7 @@ else
                 BestPack: best,
                 Unreachable: unreachable,
                 Tradeable: TradeableOf(outstanding),
-                Points: Session.Points.Describe(set, balances.GetValueOrDefault(set), Session.Owned, plan),
+                Points: Session.Points.Describe(set, balances.GetValueOrDefault(set), Session.Owned, plan, Session.FoilRule),
                 Plan: plan,
                 Released: Session.Sets.IsReleased(set, today),
                 AwaitingRates: awaiting.Contains(set),

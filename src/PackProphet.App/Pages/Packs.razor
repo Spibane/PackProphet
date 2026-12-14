@@ -985,11 +985,19 @@ else
 
     /// <summary>
     /// The sets the chips are editing, or empty when they edit the default. A series counts as
-    /// on its own plan only when every set in it is: one set given its own months ago does not
-    /// make the chips speak for the other nine.
+    /// on its own plan only when every set in it is, and on the same one: one set given its own
+    /// months ago does not make the chips speak for the other nine, and chips showing one set's
+    /// plan must not overwrite a different plan on another.
     /// </summary>
     private string[] PlanSets =>
-        OwnPlanSets is { Length: > 0 } sets && sets.All(Session.HasPlanOverride) ? sets : [];
+        OwnPlanSets is { Length: > 0 } sets && sets.All(Session.HasPlanOverride)
+        && sets.Select(s => Shape(Session.Plan(s))).Distinct().Count() == 1
+            ? sets
+            : [];
+
+    private static string Shape(RarityPlan plan) =>
+        string.Join('.', plan.CopiesByTier.Where(kv => kv.Value > 0).OrderBy(kv => kv.Key)
+                                          .Select(kv => $"{kv.Key}:{kv.Value}"));
 
     private RarityPlan Plan => PlanSets is [var first, ..] ? Session.Plan(first) : Session.Plan();
 
@@ -1167,12 +1175,12 @@ else
         _pointRows = _sets
             .Where(CardIndex.EarnsPackPoints)
             .Select(set => Session.Points.Describe(
-                set, balances.GetValueOrDefault(set), Session.Owned, PlanFor(set)))
+                set, balances.GetValueOrDefault(set), Session.Owned, PlanFor(set), Session.FoilRule))
             .OrderByDescending(r => r.Balance)
             .ThenBy(r => r.Set, StringComparer.Ordinal)
             .ToArray();
 
-        _capWarnings = Session.Points.Warnings(balances, Session.Owned, PlanFor);
+        _capWarnings = Session.Points.Warnings(balances, Session.Owned, PlanFor, Session.FoilRule);
 
         var outstanding = CurrentTarget().Outstanding(Session.Index, Session.Owned);
         _pointsShop = Session.Routes.PointsShopRanking(outstanding, Session.Owned);
@@ -1758,7 +1766,13 @@ else
     {
         if (OwnPlanSets is not { Length: > 0 } sets) return Task.CompletedTask;
 
-        var seed = Session.Plan();
+        // A set that joined the series after it was given its own plan has none, which puts the
+        // series back on the default. Giving it its own again carries the plan the rest of the
+        // series already shares, rather than overwriting all of them with the default.
+        var held = sets.Where(Session.HasPlanOverride).Select(s => Session.Plan(s)).ToArray();
+        var seed = held.Length > 0 && held.Select(Shape).Distinct().Count() == 1
+            ? held[0]
+            : Session.Plan();
         return Busy.RunAsync($"Giving {OwnPlanName} its own plan\u2026", () =>
         {
             _draft = null;

@@ -124,7 +124,4 @@ public sealed class ShotCell
     /// count, and a blank slot has no badge.
     /// </summary>
     public List<DigitGlyph> Digits { get; set; } = [];
-
-    /// <summary>The cell's position in reading order, which for a collection grid is also its position in the set's numbering.</summary>
-    public int IndexIn(ShotLattice lattice) => Row * lattice.Cols + Col;
 }

@@ -63,6 +63,24 @@ public class PacksPageTests : AppHost
     }
 
     [Fact]
+    public async Task A_set_joining_a_series_takes_the_series_plan_rather_than_resetting_it()
+    {
+        // A new set arrives with no override, so the series reads as on the default. Giving it its
+        // own again used to seed every set from the default, wiping the plan the rest still held.
+        var page = await PageAsync();
+        var series = Session.SetsInSeries("B");
+        var custom = RarityPlan.Uniform([0], copies: 2);
+        Session.SetPlan(custom, series);
+        Session.ClearPlanOverrides([series[^1]]);
+
+        page.Find("select[aria-label='Target']").Change("series:B");
+        page.WaitForAssertion(() => Assert.Contains("Its Own", page.Find(".plan-scope").TextContent));
+        page.FindAll(".plan-scope button").First(b => b.TextContent.Contains("Its Own")).Click();
+
+        page.WaitForAssertion(() => Assert.All(series, set => Assert.Equal(2, Session.Plan(set).Copies(0))));
+    }
+
+    [Fact]
     public async Task The_page_stacks_no_bar_of_its_own_beyond_the_page_bar()
     {
         // It had two: a header, and a tools bar carrying the scope picker with the rarity plan and

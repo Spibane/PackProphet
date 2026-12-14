@@ -125,11 +125,6 @@ public sealed class ArtHashTable
     public int Covered(string set) => _countBySet.GetValueOrDefault(set);
 
     /// <summary>
-    /// The nearest entry to <paramref name="hash"/>, or null when nothing is close enough or the
-    /// two closest are too alike to choose between. <paramref name="distance"/> carries the
-    /// winning distance so callers can rank and display confidence.
-    /// </summary>
-    /// <summary>
     /// Every entry within <paramref name="within"/> bits of <paramref name="hash"/>, nearest first.
     ///
     /// Ranked candidates rather than an answer, because deciding between them needs something this

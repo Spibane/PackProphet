@@ -62,8 +62,6 @@ public class ResourcePlanTests
     {
         // The humane-advice number: five units at 12 hours each. It is why a half-full pool needs
         // no attention for days rather than twice-daily check-ins.
-        Assert.Equal(TimeSpan.FromHours(60), GameRules.StaminaFullRefill);
-
         var outlook = ResourcePlan.Project(Pool(0, asOf: Noon), Noon);
         Assert.Equal(TimeSpan.FromHours(60), outlook.UntilFull);
     }

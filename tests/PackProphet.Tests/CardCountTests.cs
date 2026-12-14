@@ -22,13 +22,6 @@ public class CardCountTests
     }
 
     [Fact]
-    public void The_likely_size_is_the_one_you_almost_always_open()
-    {
-        // Regular Pack is ~99.95% of openings, so that is the size to quote.
-        Assert.Equal(5, Rates.LikelyCardCount("A1"));
-    }
-
-    [Fact]
     public void The_deluxe_set_is_the_one_that_breaks_the_five_card_assumption()
     {
         // A4b holds four, which is exactly why the hint asks the data instead of assuming.
@@ -36,7 +29,6 @@ public class CardCountTests
 
         Assert.NotEmpty(counts);
         Assert.Contains(4, counts);
-        Assert.Equal(4, Rates.LikelyCardCount("A4b"));
     }
 
     [Fact]
@@ -48,7 +40,6 @@ public class CardCountTests
         // table now answers 5 and 6 for it, which is right. See Snapshot.RatesWithout.
         var unpriced = Snapshot.RatesWithout("B4");
         Assert.Empty(unpriced.CardCounts("B4"));
-        Assert.Equal(0, unpriced.LikelyCardCount("B4"));
 
         Assert.Empty(Rates.CardCounts("not-a-set"));
     }

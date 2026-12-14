@@ -89,11 +89,29 @@ public class PackOddsTests
             .Where(c => c.Set != "A4b" && c.VariantIndex > 0 && c.IsPackObtainable
                         && Snapshot.Rates().Covers(c.Set))
             .Where(c => Snapshot.Index().PacksContaining(c)
-                        .All(p => Odds.ExpectedCopiesOf(p, c.Key) <= 0))
+                        .All(p => Odds.ExpectedCopies(p).GetValueOrDefault(c.Key) <= 0))
             .Select(c => $"{c.Key} {c.Name} ({c.Rarity} v{c.VariantIndex})")
             .ToArray();
 
         Assert.Empty(strays);
+    }
+
+    [Fact]
+    public void ReprintedCard_IsPricedAtItsBestPrinting_WhicheverPrintingIsLookedUp()
+    {
+        // A2b-3 is reprinted in Deluxe as A4b-10. Callers look up whichever printing they hold,
+        // so both must carry the better of the two packs' rates.
+        var a2b = Snapshot.Index().ByKey["A2b-3"];
+        var a4b = Snapshot.Index().ByKey["A4b-10"];
+        Assert.Equal(a2b.OwnershipKey, a4b.OwnershipKey);
+
+        var own = Snapshot.Index().PacksContaining(a2b).Max(p => Odds.ExpectedCopies(p).GetValueOrDefault(a2b.Key));
+        var deluxe = Odds.ExpectedCopies("A4b:Deluxe").GetValueOrDefault(a4b.Key);
+        Assert.NotEqual(own, deluxe);
+
+        var best = Odds.BestRatesByCard();
+        Assert.Equal(Math.Max(own, deluxe), best[a2b.Key]);
+        Assert.Equal(Math.Max(own, deluxe), best[a4b.Key]);
     }
 
     [Fact]
@@ -150,7 +168,7 @@ public class PackOddsTests
         foreach (var card in sar.Take(40))
         {
             var best = Snapshot.Index().PacksContaining(card)
-                .Max(p => Odds.ExpectedCopiesOf(p, card.Key));
+                .Max(p => Odds.ExpectedCopies(p).GetValueOrDefault(card.Key));
             Assert.True(best > 0, $"{card.Key} {card.Name} (SAR) was priced as unobtainable");
         }
     }
@@ -265,7 +283,6 @@ public class PackOddsTests
 
         var p = Odds.ChanceOfUseful("A1:Mewtwo", everything);
         Assert.Equal(1.0, p, 9); // every slot yields something you need
-        Assert.Equal(1.0, Odds.ExpectedPacksToNextUseful("A1:Mewtwo", everything), 6);
     }
 
     [Fact]

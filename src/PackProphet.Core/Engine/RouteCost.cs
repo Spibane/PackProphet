@@ -2,6 +2,7 @@ namespace PackProphet.Engine;
 
 using PackProphet.Data;
 using PackProphet.Domain;
+using PackProphet.State;
 
 public enum AcquisitionRoute { Pull, PackPoints, Trade, Share, WonderPick }
 
@@ -52,11 +53,28 @@ public sealed class RouteCost
     /// </summary>
     private readonly HashSet<string> _setsWithPoints;
 
-    public RouteCost(CardIndex index, PackOdds odds, IReadOnlyDictionary<string, Rarity> rarities)
+    // Spare is the trade queue's definition, so the two never disagree about what can be offered.
+    private readonly TradeQueue _trades;
+    private readonly Func<TargetSettings>? _targets;
+    private readonly Func<FoilPolicy?>? _foils;
+    private readonly RarityPlan _onePerRung;
+
+    /// <param name="targets">
+    /// The user's plan, read on each call since it changes. Null counts one copy of every rung as
+    /// wanted, so anything beyond the first is spare.
+    /// </param>
+    /// <param name="foils">The foil setting, read on each call for the same reason.</param>
+    public RouteCost(
+        CardIndex index, PackOdds odds, IReadOnlyDictionary<string, Rarity> rarities,
+        Func<TargetSettings>? targets = null, Func<FoilPolicy?>? foils = null)
     {
         _index = index;
         _odds = odds;
         _rarities = rarities;
+        _trades = new TradeQueue(index, odds, rarities);
+        _targets = targets;
+        _foils = foils;
+        _onePerRung = RarityPlan.Uniform(index.Ladder.Everything);
         _setsWithPoints = index.OpenableSets.Where(CardIndex.EarnsPackPoints).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -155,7 +173,13 @@ public sealed class RouteCost
         // The sum does not actually depend on the card. It is "spares I hold at this rarity",
         // whose only per-card part is that the card cannot be offered against itself -- so the
         // rarity's total is computed once and this card's own contribution taken back off it.
-        var spares = SparesOfRarity(card.Rarity, owned) - Math.Max(0, owned.Of(card) - 1);
+        var (planFor, foils) = Plan();
+        // Taken back off through the printing the total counted, not the one asked about: their
+        // set plans can differ, and subtracting the other's share would be off by the difference.
+        var counted = _index.ByOwnershipKey.TryGetValue(card.OwnershipKey, out var printings)
+            ? printings.FirstOrDefault(c => c.Rarity == card.Rarity) ?? card
+            : card;
+        var spares = SparesOfRarity(card.Rarity, owned) - _trades.SpareCopies(counted, owned, planFor, foils);
 
         var note = spares > 0
             ? $"{spares} spare {card.Rarity} to offer."
@@ -167,35 +191,45 @@ public sealed class RouteCost
             Note: note);
     }
 
+    private (Func<string, RarityPlan> PlanFor, FoilPolicy? Foils) Plan()
+    {
+        var targets = _targets?.Invoke();
+        return (targets is null ? _ => _onePerRung : set => targets.PlanFor(set), _foils?.Invoke());
+    }
+
     /// <summary>
-    /// Spare copies held at one rarity — every printing of it, counting a card owned three times
-    /// as two spares, de-duplicated by ownership key so a card re-listed in several sets is not
-    /// counted twice.
+    /// Spare copies held at one rarity — every printing of it, by <see cref="TradeQueue.SpareCopies"/>,
+    /// de-duplicated by ownership key so a card re-listed in several sets is not counted twice.
     ///
-    /// Memoised against the collection it was counted from. A Collection is immutable — every
-    /// edit produces a new one through With() — so a different instance is a different collection
+    /// Memoised against the collection, plan and foil setting it was counted from. All three are
+    /// immutable — an edit produces a new instance — so a different one means a different answer
     /// and the table is dropped rather than invalidated entry by entry. There are about a dozen
     /// rarities, so what is kept is a dozen ints.
     /// </summary>
     private int SparesOfRarity(string rarity, Collection owned)
     {
-        if (!ReferenceEquals(_sparesFrom, owned))
+        var targets = _targets?.Invoke();
+        var foils = _foils?.Invoke();
+        if (!ReferenceEquals(_sparesFrom, owned) || !ReferenceEquals(_targetsFrom, targets) || _foilsFrom != foils)
         {
-            _sparesFrom = owned;
+            (_sparesFrom, _targetsFrom, _foilsFrom) = (owned, targets, foils);
             _sparesByRarity.Clear();
         }
 
         if (_sparesByRarity.TryGetValue(rarity, out var cached)) return cached;
 
+        var (planFor, _) = Plan();
         var spares = _index.All
             .Where(c => c.Rarity == rarity)
             .DistinctBy(c => c.OwnershipKey)
-            .Sum(c => Math.Max(0, owned.Of(c) - 1));
+            .Sum(c => _trades.SpareCopies(c, owned, planFor, foils));
 
         return _sparesByRarity[rarity] = spares;
     }
 
     private Collection? _sparesFrom;
+    private TargetSettings? _targetsFrom;
+    private FoilPolicy? _foilsFrom;
     private readonly Dictionary<string, int> _sparesByRarity = new(StringComparer.Ordinal);
 
     /// <summary>

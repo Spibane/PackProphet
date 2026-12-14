@@ -291,7 +291,7 @@ public sealed class AppSession : IAsyncDisposable
         Odds = new PackOdds(Data.Index, rates);
         Ranker = new PackRanker(Data.Index, Odds);
         Allocator = new PackAllocator(Data.Index, Odds);
-        Routes = new RouteCost(Data.Index, Odds, Data.Rarities);
+        Routes = new RouteCost(Data.Index, Odds, Data.Rarities, () => Profile.Targets, () => FoilRule);
         Points = new PointsLedger(Data.Index, Data.Rarities);
         Wonder = new WonderPickEval(Data.Index, Routes);
     }
@@ -832,7 +832,7 @@ public sealed class AppSession : IAsyncDisposable
     /// </summary>
     public IReadOnlyList<TradeCandidate> RankTrades(ICompletionTarget target, int max = 20) =>
         Trades?.Rank(target.Outstanding(Index, Owned), Owned, Profile.Resources,
-                     set => Profile.Targets.PlanFor(set), max)
+                     set => Profile.Targets.PlanFor(set), max, FoilRule)
         ?? [];
 
     /// <summary>
@@ -919,7 +919,7 @@ public sealed class AppSession : IAsyncDisposable
             set => Profile.Targets.PlanFor(set),
             TradeBoard,
             DateOnly.FromDateTime(DateTime.Now),
-            liquidSlots, minimumCost);
+            liquidSlots, minimumCost, FoilRule);
     }
 
     /// <summary>Pack-point balances per set, as tracked and as told to us.</summary>

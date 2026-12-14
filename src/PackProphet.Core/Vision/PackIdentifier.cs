@@ -110,14 +110,4 @@ public static class PackIdentifier
                     + "does not say which one was opened. That is normal for a God Pack." + aside),
         };
     }
-
-    /// <summary>
-    /// Whether a hand of this size is a whole pack for this set, given the set's published card
-    /// counts. A set with two pack sizes accepts either.
-    ///
-    /// Reported rather than enforced: a screenshot taken mid-animation, or one where a card was not
-    /// recognised, is a short hand that is still worth logging with the cards it did find.
-    /// </summary>
-    public static bool IsWholePack(PullRates rates, string? set, int cards) =>
-        set is not null && rates.CardCounts(set) is { Count: > 0 } sizes && sizes.Contains(cards);
 }

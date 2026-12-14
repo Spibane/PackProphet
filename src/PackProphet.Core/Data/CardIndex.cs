@@ -64,7 +64,7 @@ public sealed class CardIndex
 
         BySet = All.GroupBy(c => c.Set)
                    .ToDictionary(g => g.Key,
-                                 g => (IReadOnlyList<PocketCard>)g.OrderBy(c => c.Number).ToArray());
+                                 g => (IReadOnlyList<PocketCard>)g.OrderBy(c => c.SortNumber).ToArray());
 
         // A card lists every pack it can come from; secret rares appear in all packs of
         // their set. Cards with no pack are not pack-obtainable and are excluded here.
@@ -98,6 +98,13 @@ public sealed class CardIndex
     }
 
     public static string PackKey(string set, string pack) => $"{set}:{pack}";
+
+    /// <summary>
+    /// A pack key back into its set and pack, or null when it has no colon. Split at the first
+    /// colon only: a set code never has one, but a pack name may.
+    /// </summary>
+    public static (string Set, string Pack)? SplitPackKey(string packKey) =>
+        packKey.IndexOf(':') is var at and >= 0 ? (packKey[..at], packKey[(at + 1)..]) : null;
 
     /// <summary>Card identity for a card, or null when its artwork name was unparseable.</summary>
     public int? DeckNrOf(PocketCard card) =>
@@ -245,11 +252,7 @@ public sealed class CardIndex
     /// </summary>
     public string PackLabel(string packKey, SetCatalog sets)
     {
-        var at = packKey.IndexOf(':');
-        if (at < 0) return packKey;
-
-        var set = packKey[..at];
-        var pack = packKey[(at + 1)..];
+        if (SplitPackKey(packKey) is not var (set, pack)) return packKey;
         _packsPerSet ??= OpenablePackKeys
             .GroupBy(k => k.Split(':')[0], StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);

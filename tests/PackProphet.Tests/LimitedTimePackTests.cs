@@ -44,9 +44,9 @@ public class LimitedTimePackTests
         Assert.True(withDeluxe.GetValueOrDefault(a1Entry.Key) > 0);
         Assert.True(withoutDeluxe.GetValueOrDefault(a1Entry.Key) > 0);
 
-        // The A4b printing loses its only source.
+        // The A4b printing is the same ownable card, so it falls back to the A1 rate.
         Assert.True(withDeluxe.GetValueOrDefault(reprint.Key) > 0);
-        Assert.Equal(0.0, withoutDeluxe.GetValueOrDefault(reprint.Key));
+        Assert.Equal(withoutDeluxe[a1Entry.Key], withoutDeluxe.GetValueOrDefault(reprint.Key));
     }
 
     [Fact]

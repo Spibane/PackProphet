@@ -311,7 +311,7 @@ else
             .Where(CardIndex.EarnsPackPoints)
             .Select(set => Session.Points.Describe(
                 set, balances.GetValueOrDefault(set), Session.Owned,
-                Session.Profile.Targets.PlanFor(set)))
+                Session.Profile.Targets.PlanFor(set), Session.FoilRule))
             .OrderBy(r => Session.Sets.SortKey(r.Set), StringComparer.Ordinal)
             .ToArray();
 

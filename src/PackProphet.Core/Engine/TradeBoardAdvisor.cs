@@ -125,9 +125,10 @@ public sealed class TradeBoardAdvisor
         IReadOnlyList<string> board,
         DateOnly today,
         int liquidSlots = DefaultLiquidSlots,
-        double minimumCost = 0)
+        double minimumCost = 0,
+        FoilPolicy? foils = null)
     {
-        var surplus = _trades.Surplus(owned, planFor);
+        var surplus = _trades.Surplus(owned, planFor, foils);
         var rates = _odds.BestRatesByCard();
 
         var candidates = new List<BoardSlot>();

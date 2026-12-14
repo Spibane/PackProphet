@@ -135,15 +135,6 @@ public sealed class PullRates
             : new HashSet<int>();
 
     /// <summary>
-    /// Cards in the variant you will almost certainly have opened - the one with the highest
-    /// appearance rate. Zero when the set has no published rates.
-    /// </summary>
-    public int LikelyCardCount(string set) =>
-        _bySet.TryGetValue(set, out var vs) && vs.Count > 0
-            ? vs.Values.OrderByDescending(v => v.AppearanceRate).First().Slots.Count
-            : 0;
-
-    /// <summary>
     /// Variants for a set, with appearance rates normalised to sum to exactly 1.0. Upstream sums
     /// to 99.999 for several sets, which would otherwise leak a fraction of a percent of
     /// probability mass.

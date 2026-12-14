@@ -121,15 +121,24 @@ public sealed class WonderPickEval
         ICompletionTarget target,
         Collection owned,
         double threshold = 0,
-        bool? hourglassSlot = null)
-    {
-        // Demand keyed by ownership key, so "do I want this card" is answered by the same target
-        // that drives the pack ranking rather than by a second, subtly different rule.
-        var wanted = target.Outstanding(_index, owned)
+        bool? hourglassSlot = null) =>
+        Appraise(offer, Wanted(target, owned), owned, threshold, hourglassSlot);
+
+    // Demand keyed by ownership key, so "do I want this card" is answered by the same target
+    // that drives the pack ranking rather than by a second, subtly different rule.
+    private Dictionary<string, int> Wanted(ICompletionTarget target, Collection owned) =>
+        target.Outstanding(_index, owned)
             .SelectMany(d => d.SuppliedBy.Select(c => (c.OwnershipKey, d.Remaining)))
             .GroupBy(x => x.OwnershipKey, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Max(x => x.Remaining), StringComparer.Ordinal);
 
+    private OfferAppraisal Appraise(
+        IReadOnlyList<PocketCard> offer,
+        Dictionary<string, int> wanted,
+        Collection owned,
+        double threshold,
+        bool? hourglassSlot)
+    {
         var cards = offer.Select(card =>
         {
             var remaining = wanted.GetValueOrDefault(card.OwnershipKey);
@@ -265,6 +274,8 @@ public sealed class WonderPickEval
     public IEnumerable<double> HistoricalValuePerStamina(
         IEnumerable<WonderOfferEvent> log, ICompletionTarget target, Collection owned)
     {
+        // Built once for the whole log: the target's outstanding list does not change per offer.
+        var wanted = Wanted(target, owned);
         foreach (var offer in log)
         {
             var cards = offer.OwnershipKeys
@@ -275,7 +286,7 @@ public sealed class WonderPickEval
 
             if (cards.Length == 0) continue;
 
-            yield return Appraise(cards, target, owned, hourglassSlot: WasDeluxe(offer)).ValuePerStamina;
+            yield return Appraise(cards, wanted, owned, 0, WasDeluxe(offer)).ValuePerStamina;
         }
     }
 }

@@ -62,10 +62,10 @@ public sealed class SetCatalog
         IEnumerable<string>? packKeysInUse = null)
     {
         var packsInUse = (packKeysInUse ?? [])
-            .Select(k => k.Split(':', 2))
-            .Where(p => p.Length == 2)
-            .GroupBy(p => p[0], StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Select(p => p[1]).Distinct().ToArray(), StringComparer.OrdinalIgnoreCase);
+            .Select(CardIndex.SplitPackKey)
+            .OfType<(string Set, string Pack)>()
+            .GroupBy(p => p.Set, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Pack).Distinct().ToArray(), StringComparer.OrdinalIgnoreCase);
 
         foreach (var (series, sets) in published ?? new Dictionary<string, List<SetInfo>>())
         foreach (var set in sets)
@@ -86,7 +86,13 @@ public sealed class SetCatalog
             Add(SeriesFromCode(code), code);
         }
 
-        foreach (var sets in _bySeries.Values) sets.Sort(CompareSetCodes);
+        // Keys first, then reorder: SortKey reads _bySeries, so it must not run mid-sort.
+        foreach (var sets in _bySeries.Values)
+        {
+            var ordered = sets.OrderBy(SortKey, StringComparer.Ordinal).ToArray();
+            sets.Clear();
+            sets.AddRange(ordered);
+        }
     }
 
     private void Add(string series, string code)
@@ -222,31 +228,5 @@ public sealed class SetCatalog
 
         var letters = new string(code.TakeWhile(char.IsLetter).ToArray());
         return letters.Length > 0 ? letters.ToUpperInvariant() : code.ToUpperInvariant();
-    }
-
-    /// <summary>
-    /// Release order within a series: A1, A1a, A2, A2a … with promos last. Ordinal string
-    /// sorting alone would put "A1a" after "A10" once a series reaches ten sets.
-    /// </summary>
-    private static int CompareSetCodes(string a, string b)
-    {
-        var (aPromo, bPromo) = (IsPromo(a), IsPromo(b));
-        if (aPromo != bPromo) return aPromo ? 1 : -1;
-
-        var (aNum, aSuffix) = Split(a);
-        var (bNum, bSuffix) = Split(b);
-
-        var byNumber = aNum.CompareTo(bNum);
-        return byNumber != 0 ? byNumber : string.CompareOrdinal(aSuffix, bSuffix);
-    }
-
-    private static bool IsPromo(string code) =>
-        code.StartsWith("PROMO", StringComparison.OrdinalIgnoreCase);
-
-    private static (int Number, string Suffix) Split(string code)
-    {
-        var digits = new string(code.SkipWhile(char.IsLetter).TakeWhile(char.IsDigit).ToArray());
-        var suffix = new string(code.SkipWhile(char.IsLetter).SkipWhile(char.IsDigit).ToArray());
-        return (int.TryParse(digits, out var n) ? n : int.MaxValue, suffix);
     }
 }

@@ -544,7 +544,7 @@ public sealed class ScreenshotReader
             {
                 Card = Printings(m.Card)
                     .Where(p => p.Openable && string.Equals(p.Set, set, StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(p => p.Number)
+                    .OrderBy(p => p.SortNumber)
                     .First(),
             })
             .ToArray();

@@ -31,8 +31,8 @@ public sealed class PackAllocator
     /// <param name="Packs">How many of the budget this key was assigned.</param>
     public sealed record AllocationRow(string PackKey, int Packs)
     {
-        public string Set => PackKey.Split(':')[0];
-        public string PackName => PackKey.Split(':')[1];
+        public string Set => CardIndex.SplitPackKey(PackKey)?.Set ?? PackKey;
+        public string PackName => CardIndex.SplitPackKey(PackKey)?.Pack ?? "";
     }
 
     /// <param name="Rows">Every pack key assigned at least one pack, most-assigned first.</param>
@@ -82,8 +82,14 @@ public sealed class PackAllocator
             }
         }
 
+        // Per pack, only the demands it can supply: most packs touch a small slice of a large
+        // target, and each step would otherwise rescan every demand for every pack.
+        var supplies = Enumerable.Range(0, packKeys.Length)
+            .Select(k => Enumerable.Range(0, outstanding.Count).Where(d => lambda[d][k] > 0).ToArray())
+            .ToArray();
+
         var live = Enumerable.Range(0, packKeys.Length)
-            .Where(k => lambda.Any(row => row[k] > 0))
+            .Where(k => supplies[k].Length > 0)
             .ToArray();
         if (live.Length == 0) return new AllocationPlan([], 0.0, 0.0);
 
@@ -97,10 +103,9 @@ public sealed class PackAllocator
             foreach (var k in live)
             {
                 var gain = 0.0;
-                for (var d = 0; d < outstanding.Count; d++)
+                foreach (var d in supplies[k])
                 {
                     var rate = lambda[d][k];
-                    if (rate <= 0) continue;
                     var before = CompletionEstimator.PoissonTail(cumulative[d], outstanding[d].Remaining);
                     var after = CompletionEstimator.PoissonTail(cumulative[d] + rate, outstanding[d].Remaining);
                     gain += after - before;
@@ -116,7 +121,7 @@ public sealed class PackAllocator
             if (bestKey < 0) break;
 
             counts[bestKey]++;
-            for (var d = 0; d < outstanding.Count; d++)
+            foreach (var d in supplies[bestKey])
                 cumulative[d] += lambda[d][bestKey];
         }
 

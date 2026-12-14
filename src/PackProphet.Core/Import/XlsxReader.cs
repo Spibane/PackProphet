@@ -33,6 +33,18 @@ internal static class XlsxReader
         "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
     /// <summary>
+    /// Largest part read, uncompressed. A collection export is well under 1 MB; without a ceiling a
+    /// zip bomb inside the upload cap inflates to gigabytes and takes the tab with it.
+    /// </summary>
+    private const int MaxPartBytes = 32 * 1024 * 1024;
+
+    /// <summary>
+    /// Columns kept per row. Exports have a dozen; a cell at "XFD1" on every row would otherwise pad
+    /// each row to 16,384 slots.
+    /// </summary>
+    private const int MaxColumns = 256;
+
+    /// <summary>
     /// Rows of the first worksheet, each padded to the width of its widest cell reference so a
     /// column index means the same thing on every row.
     ///
@@ -40,7 +52,7 @@ internal static class XlsxReader
     /// <see cref="CsvReader"/>: the caller reports "nothing here looks like a collection" rather
     /// than surfacing a zip or XML error nobody can act on.
     /// </summary>
-    public static List<string[]> Parse(byte[] bytes)
+    public static List<(int Line, string[] Cells)> Parse(byte[] bytes)
     {
         try
         {
@@ -50,13 +62,32 @@ internal static class XlsxReader
             var sheet = Entry(zip, FirstSheetPath(zip));
             if (sheet is null) return [];
 
-            return Rows(XDocument.Load(sheet.Open()), shared);
+            return Rows(Load(sheet), shared);
         }
         catch (Exception e) when (e is InvalidDataException or System.Xml.XmlException
                                       or ArgumentException or NotSupportedException)
         {
             return [];
         }
+    }
+
+    /// <summary>Parse one part, refusing it past <see cref="MaxPartBytes"/> whatever its header claims.</summary>
+    private static XDocument Load(ZipArchiveEntry entry)
+    {
+        if (entry.Length > MaxPartBytes) throw new InvalidDataException("part too large");
+
+        using var source = entry.Open();
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int n;
+        while ((n = source.Read(chunk)) > 0)
+        {
+            if (buffer.Length + n > MaxPartBytes) throw new InvalidDataException("part too large");
+            buffer.Write(chunk, 0, n);
+        }
+
+        buffer.Position = 0;
+        return XDocument.Load(buffer);
     }
 
     private static ZipArchiveEntry? Entry(ZipArchive zip, string? path) =>
@@ -79,11 +110,11 @@ internal static class XlsxReader
 
         if (workbook is not null && relsPart is not null)
         {
-            var id = XDocument.Load(workbook.Open())
+            var id = Load(workbook)
                 .Descendants(Main + "sheet").FirstOrDefault()
                 ?.Attribute(DocRels + "id")?.Value;
 
-            var target = id is null ? null : XDocument.Load(relsPart.Open())
+            var target = id is null ? null : Load(relsPart)
                 .Descendants(Rels + "Relationship")
                 .FirstOrDefault(r => r.Attribute("Id")?.Value == id)
                 ?.Attribute("Target")?.Value;
@@ -113,7 +144,7 @@ internal static class XlsxReader
         var part = Entry(zip, "xl/sharedStrings.xml");
         if (part is null) return [];
 
-        return XDocument.Load(part.Open())
+        return Load(part)
             .Descendants(Main + "si")
             .Select(TextOf)
             .ToArray();
@@ -130,12 +161,15 @@ internal static class XlsxReader
             .Where(t => t.Parent?.Name != Main + "rPh")
             .Select(t => t.Value));
 
-    private static List<string[]> Rows(XDocument sheet, string[] shared)
+    private static List<(int Line, string[] Cells)> Rows(XDocument sheet, string[] shared)
     {
-        var rows = new List<string[]>();
+        var rows = new List<(int Line, string[] Cells)>();
+        var position = 0;
 
         foreach (var row in sheet.Descendants(Main + "row"))
         {
+            // The sheet's own row number, so a reported problem names the row the user sees.
+            position = int.TryParse(row.Attribute("r")?.Value, out var r) && r > 0 ? r : position + 1;
             var cells = new List<string>();
 
             foreach (var cell in row.Elements(Main + "c"))
@@ -144,24 +178,25 @@ internal static class XlsxReader
                 // so the column has to come from the reference ("C7") and the gap be filled in.
                 // Reading them in document order instead would shift every value left of a gap.
                 var column = ColumnOf(cell.Attribute("r")?.Value) ?? cells.Count;
+                if (column >= MaxColumns) continue;
                 while (cells.Count < column) cells.Add("");
 
                 cells.Add(ValueOf(cell, shared));
             }
 
-            if (cells.Any(c => c.Length > 0)) rows.Add(cells.ToArray());
+            if (cells.Any(c => c.Length > 0)) rows.Add((position, cells.ToArray()));
         }
 
         // A short row would otherwise make Field() read past its end and report a missing value
         // where the file has a gap. Padding once here keeps that out of every caller.
-        var width = rows.Count == 0 ? 0 : rows.Max(r => r.Length);
+        var width = rows.Count == 0 ? 0 : rows.Max(r => r.Cells.Length);
         for (var i = 0; i < rows.Count; i++)
-            if (rows[i].Length < width)
+            if (rows[i].Cells.Length < width)
             {
                 var padded = new string[width];
-                rows[i].CopyTo(padded, 0);
-                for (var c = rows[i].Length; c < width; c++) padded[c] = "";
-                rows[i] = padded;
+                rows[i].Cells.CopyTo(padded, 0);
+                for (var c = rows[i].Cells.Length; c < width; c++) padded[c] = "";
+                rows[i] = (rows[i].Line, padded);
             }
 
         return rows;
@@ -180,8 +215,9 @@ internal static class XlsxReader
             if (char.IsAsciiDigit(c)) break;
             if (!char.IsAsciiLetter(c)) return null;
 
+            // Past three letters is past Excel's last column, and past what an int holds soon after.
+            if (++letters > 3) return MaxColumns;
             column = column * 26 + (char.ToUpperInvariant(c) - 'A' + 1);
-            letters++;
         }
 
         return letters == 0 ? null : column - 1;

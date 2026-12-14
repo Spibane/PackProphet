@@ -54,14 +54,6 @@ public sealed record ImportPreview(
     public int RowsUnmatched => RowsRead - RowsMatched;
 
     /// <summary>
-    /// The imported counts as a collection in their own right. Replaces rather than merges: an
-    /// export is a complete statement of what someone owns, so a card absent from it is a card
-    /// they do not have, and merging would leave anything the old collection wrongly claimed.
-    /// Merging is offered separately, at the point the user chooses a destination.
-    /// </summary>
-    public Collection AsCollection() => new(Counts.ToDictionary(kv => kv.Key, kv => kv.Value));
-
-    /// <summary>
     /// The imported counts folded into an existing collection, keeping the larger count for any
     /// card both claim. Max rather than sum, for the same reason reprints collapse with max: two
     /// statements about the same card are two opinions about one number, not two piles of cards.
@@ -176,11 +168,11 @@ public static class TrackerImport
         bytes.Length >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B
         && bytes[2] == 0x03 && bytes[3] == 0x04;
 
-    private static ImportPreview FromRows(List<string[]> rows, CardIndex index)
+    private static ImportPreview FromRows(List<(int Line, string[] Cells)> rows, CardIndex index)
     {
         if (rows.Count < 2) return ImportPreview.Empty;
 
-        var map = DetectColumns(rows[0]);
+        var map = DetectColumns(rows[0].Cells);
         if (!map.IsUsable) return ImportPreview.Empty;
 
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -191,8 +183,7 @@ public static class TrackerImport
 
         for (var r = 1; r < rows.Count; r++)
         {
-            var row = rows[r];
-            var line = r + 1;
+            var (line, row) = rows[r];
             read++;
 
             var id = Field(row, map.CardColumn);
@@ -292,12 +283,16 @@ public static class TrackerImport
             // and a blank there means the same thing a 0 does.
             if (raw.Length == 0) return true;
 
+            // A checkbox column named "owned" arrives as TRUE/FALSE, and means one copy or none.
+            if (IsTrue(raw)) { count = 1; return true; }
+            if (IsFalse(raw)) return true;
+
             if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer,
                     System.Globalization.CultureInfo.InvariantCulture, out var n)) return false;
 
             // A negative count is not a number to report and refuse; it is a card the user does
-            // not have, which is what zero already means.
-            count = Math.Max(0, n);
+            // not have, which is what zero already means. The ceiling is the grid's own.
+            count = Math.Clamp(n, 0, 99);
             return true;
         }
 
@@ -309,6 +304,10 @@ public static class TrackerImport
         s.Equals("true", StringComparison.OrdinalIgnoreCase)
         || s.Equals("yes", StringComparison.OrdinalIgnoreCase)
         || s == "1";
+
+    private static bool IsFalse(string s) =>
+        s.Equals("false", StringComparison.OrdinalIgnoreCase)
+        || s.Equals("no", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// A tracker's card identifier to the card it names.

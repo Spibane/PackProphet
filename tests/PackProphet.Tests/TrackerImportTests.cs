@@ -246,18 +246,71 @@ public class TrackerImportTests
             "Id,NumberOwned\r\nA1-1,1\r\n\r\nA1-2,1\r\n", index).RowsMatched);
     }
 
-    /// <summary>
-    /// The import replaces rather than merges by default: an export states everything its owner
-    /// has, so a card missing from it is a card they do not have.
-    /// </summary>
     [Fact]
-    public void Importing_as_a_collection_states_the_whole_of_it()
+    public void A_problem_names_the_file_line_even_past_a_blank_one()
     {
-        var preview = TrackerImport.FromCsv(Csv(Row("A1-1", "Bulbasaur", 2)), Snapshot.Index());
-        var collection = preview.AsCollection();
+        var preview = TrackerImport.FromCsv("Id,NumberOwned\r\n\r\nZZ-1,1\r\n", Snapshot.Index());
 
-        Assert.Equal(1, collection.DistinctOwned);
-        Assert.Equal(2, collection["cPK_10_000010_00_FUSHIGIDANE_C.webp"]);
+        Assert.Equal(3, Assert.Single(preview.Problems).Line);
+    }
+
+    [Fact]
+    public void A_semicolon_export_imports_like_a_comma_one()
+    {
+        var preview = TrackerImport.FromCsv("Id;NumberOwned\r\nA1-1;2\r\n", Snapshot.Index());
+
+        Assert.Equal(2, preview.TotalCopies);
+    }
+
+    [Fact]
+    public void A_quoted_comma_in_a_semicolon_header_does_not_decide_the_delimiter()
+    {
+        var preview = TrackerImport.FromCsv("Id;\"Name, Full\";NumberOwned\r\nA1-1;x;2\r\n", Snapshot.Index());
+
+        Assert.Equal(2, preview.TotalCopies);
+    }
+
+    [Fact]
+    public void An_owned_column_of_true_and_false_reads_as_one_copy_or_none()
+    {
+        var preview = TrackerImport.FromCsv("Id,Owned\r\nA1-1,TRUE\r\nA1-2,FALSE\r\n", Snapshot.Index());
+
+        Assert.Empty(preview.Problems);
+        Assert.Equal(1, preview.TotalCopies);
+    }
+
+    [Fact]
+    public void An_absurd_count_is_capped_rather_than_overflowing_the_total()
+    {
+        var preview = TrackerImport.FromCsv(
+            "Id,NumberOwned\r\nA1-1,2147483647\r\nA1-2,1\r\n", Snapshot.Index());
+
+        Assert.Equal(100, preview.TotalCopies);
+    }
+
+    [Fact]
+    public void A_cell_far_past_the_last_column_is_ignored_rather_than_padded_to()
+    {
+        var preview = TrackerImport.FromXlsx(Workbook(
+            "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Id</t></is></c>"
+            + "<c r=\"B1\" t=\"inlineStr\"><is><t>NumberOwned</t></is></c></row>"
+            + "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>A1-1</t></is></c>"
+            + "<c r=\"B2\"><v>1</v></c><c r=\"ZZZZZZ2\"><v>1</v></c></row>"), Snapshot.Index());
+
+        Assert.Equal(1, preview.TotalCopies);
+    }
+
+    /// <summary>A one-sheet workbook with no relationships, so the reader's fallback finds it.</summary>
+    private static byte[] Workbook(string rows)
+    {
+        using var buffer = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var w = new StreamWriter(zip.CreateEntry("xl/worksheets/sheet1.xml").Open());
+            w.Write("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                    + "<sheetData>" + rows + "</sheetData></worksheet>");
+        }
+        return buffer.ToArray();
     }
 
     [Fact]

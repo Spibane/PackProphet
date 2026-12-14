@@ -103,7 +103,7 @@ public sealed class RouteCost
     {
         if (!card.IsPackObtainable)
             return new(AcquisitionRoute.Pull, false, RouteBlock.NotSoldInPacks,
-                Note: "Not sold in packs — promos come from events.");
+                Note: "Not sold in packs. Promos come from events.");
 
         // Sold in a pack, but not one hourglasses open. Said apart from "no pull rates", which
         // would read as a price still to come.
@@ -145,7 +145,7 @@ public sealed class RouteCost
         return new(AcquisitionRoute.PackPoints, true,
             PacksEquivalent: packs,
             Points: rarity.Points,
-            Note: $"{rarity.Points} points \u2014 {packs:N0} packs of {card.Set} at " +
+            Note: $"{rarity.Points} points, or {packs:N0} packs of {card.Set} at " +
                   $"{GameRules.PackPointsPerPack}/pack. Points accrue while you open, so this " +
                   "is what you give up from a shared per-set budget, not extra packs.");
     }
@@ -246,10 +246,10 @@ public sealed class RouteCost
             return new(AcquisitionRoute.Share, false, RouteBlock.NotShareable,
                 Note: card.IsPromo
                     ? "Promos cannot be shared."
-                    : $"{card.Rarity} cannot be shared \u2014 Shares carry 1 to 4 diamonds only.");
+                    : $"{card.Rarity} cannot be shared. Shares carry 1 to 4 diamonds only.");
 
         return new(AcquisitionRoute.Share, true,
-            Note: "A friend can simply send it \u2014 no card back, no dust, no stamina. You can " +
+            Note: "A friend can send it for no card back, no dust and no stamina. You can " +
                   $"receive {GameRules.SharesReceivedPerDay} a day, so the cost is the day.");
     }
 

@@ -62,7 +62,7 @@ public static class PackIdentifier
     public static PackGuess Identify(CardIndex index, IEnumerable<PocketCard> cards)
     {
         var found = cards.DistinctBy(c => c.Key).ToArray();
-        if (found.Length == 0) return PackGuess.Nothing("No cards were recognised, so there is nothing to identify a pack from.");
+        if (found.Length == 0) return PackGuess.Nothing("No cards were recognised.");
 
         var sets = found.Select(c => c.Set).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var set = sets.Length == 1 ? sets[0] : null;
@@ -70,8 +70,7 @@ public static class PackIdentifier
         if (sets.Length > 1)
             return new PackGuess(null, [], null,
                 $"These cards come from {sets.Length} different sets ({string.Join(", ", sets)}), "
-                + "so they are not one pack. A reprint recognised as its original printing can cause "
-                + "this — check the list.");
+                + "so they are not one pack. Check the list for a reprint read as its original printing.");
 
         // Cards the data says come from no pack at all are set aside rather than allowed to empty
         // the intersection. One A1 card really is listed with no pack, and promos list "Vol. N"
@@ -100,8 +99,8 @@ public static class PackIdentifier
             1 => new PackGuess(candidates[0], candidates, set, setAside == 0 ? null : aside.Trim()),
 
             0 => new PackGuess(null, [], set,
-                    "No single pack holds all of these cards, which should not happen for one "
-                    + "opening — check the list for a card read wrongly." + aside),
+                    "No single pack holds all of these cards. Check the list for a card read wrongly."
+                    + aside),
 
             // Every card in the hand is one the set shares across these packs. A God Pack looks
             // exactly like this, since it holds only the rarities that are in every pack.

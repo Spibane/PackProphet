@@ -251,6 +251,6 @@ public sealed class TradeBoardAdvisor
 
     private static string Reason(PocketCard card) =>
         !GameRules.PromosTradeable && card.IsPromo
-            ? "promos cannot be traded yet — the developers have said this will change"
+            ? "promos cannot be traded yet; the developers have said this will change"
             : $"{card.Rarity} cannot be traded at all";
 }

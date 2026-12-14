@@ -118,7 +118,7 @@ public sealed class DeckLinter
         }
 
         findings.Add(new(LintSeverity.Error, "basic-pokemon",
-            "No Basic Pokémon. The deck cannot be played at all — there is nothing to start with."));
+            "No Basic Pokémon, so the deck has nothing to start with and cannot be played."));
     }
 
     private void CheckEvolutionChains(IReadOnlyList<int> nrs, List<LintFinding> findings)
@@ -135,7 +135,7 @@ public sealed class DeckLinter
             if (names.Contains(from)) continue;
 
             findings.Add(new(LintSeverity.Warning, "evolution-chain",
-                $"{fact.Name} evolves from {from}, which is not in the deck — so it can never " +
+                $"{fact.Name} evolves from {from}, which is not in the deck, so it can never " +
                 "be played."));
         }
     }

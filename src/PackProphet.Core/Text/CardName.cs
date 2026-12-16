@@ -23,7 +23,8 @@ using System.Collections.Generic;
 ///
 /// WHAT IT DOES NOT DO
 /// ----------------------------------------------------------------------------------
-/// Nothing clever. It folds the quotation marks that mean an apostrophe and collapses whitespace;
+/// Nothing clever. It folds the quotation marks that mean an apostrophe and, when comparing,
+/// ignores spaces: B4's Galarian Linoone evolves from "GalarianZigzagoon" in the detail data.
 /// it does not strip accents (Pokémon's é is the same character in both sources and Nidoran's
 /// ♀/♂ carry meaning), and it does not do anything approximate. Two names either say the same
 /// thing or they do not.
@@ -71,7 +72,9 @@ public static class CardName
 
     /// <summary>Whether two printed names name the same card.</summary>
     public static bool Same(string? a, string? b) =>
-        string.Equals(Key(a), Key(b), System.StringComparison.OrdinalIgnoreCase);
+        string.Equals(Spaceless(a), Spaceless(b), System.StringComparison.OrdinalIgnoreCase);
+
+    private static string Spaceless(string? name) => Key(name).Replace(" ", "");
 
     /// <summary>
     /// For the dictionaries and sets that index cards by name. Drop-in for
@@ -84,6 +87,6 @@ public static class CardName
         public bool Equals(string? a, string? b) => Same(a, b);
 
         public int GetHashCode(string name) =>
-            System.StringComparer.OrdinalIgnoreCase.GetHashCode(Key(name));
+            System.StringComparer.OrdinalIgnoreCase.GetHashCode(Spaceless(name));
     }
 }

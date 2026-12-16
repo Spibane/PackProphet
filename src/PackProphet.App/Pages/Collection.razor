@@ -923,7 +923,7 @@ else
     private IEnumerable<string> TargetSets => _set switch
     {
         AllSets => Session.Index.OpenableSets,
-        SeriesAll => Session.Sets.SetsIn(_series).Where(s => !CardIndex.IsPromoSet(s)),
+        SeriesAll => Session.Sets.SetsIn(_series),
         _ => [_set]
     };
 

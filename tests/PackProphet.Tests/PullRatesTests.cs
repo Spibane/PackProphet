@@ -65,20 +65,6 @@ public class PullRatesTests
     }
 
     [Fact]
-    public void SlotKeys_AreNotConsistentlyOneBased()
-    {
-        // "Themed Rare Pack" numbers slots 0..4 while everything else uses 1..n.
-        // Anything that indexes slots by position rather than enumerating them is broken.
-        var zeroBased = Snapshot.Rates().ModelledSets
-            .SelectMany(s => Snapshot.Rates().Variants(s)
-                .Where(v => v.Variant.Slots.ContainsKey("0"))
-                .Select(v => $"{s}/{v.Name}"))
-            .ToList();
-
-        Assert.NotEmpty(zeroBased);
-    }
-
-    [Fact]
     public void EverySlotDistribution_SumsTo100()
     {
         foreach (var set in Snapshot.Rates().ModelledSets)

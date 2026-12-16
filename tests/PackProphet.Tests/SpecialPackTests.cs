@@ -110,8 +110,8 @@ public class SpecialPackTests
     [Fact]
     public void CardDetailPublishedWithoutItsIdentity_IsStillJoined()
     {
-        // Upstream published C1 and Promo C with every deckBuilderNr at 0. The records are
-        // otherwise complete, and the card list knows which card each printing is.
+        // Upstream first published C1 and Promo C with every deckBuilderNr at 0, and fixed it in
+        // 2.14.0. The record here is rebuilt with the 0, so the fallback stays tested.
         var c1 = Ix.ByKey["C1-1"];
         var nr = Ix.DeckNrOf(c1);
 
@@ -120,8 +120,8 @@ public class SpecialPackTests
         Assert.Equal("Basic", Snapshot.Facts().For(nr.Value)!.Stage);
 
         // It is the card list doing it: without one the record is reachable by printing only.
-        var record = Snapshot.Facts().ForPrinting("C1-1")!;
-        Assert.Equal(0, record.DeckBuilderNr);
+        var real = Snapshot.Facts().ForPrinting("C1-1")!;
+        var record = new CardFact { Id = real.Id, Name = real.Name, SetCode = real.SetCode, Type = real.Type, Stage = real.Stage, DeckBuilderNr = 0 };
         Assert.Null(new CardFacts([record]).For(nr.Value));
         Assert.NotNull(new CardFacts([record], Ix).For(nr.Value));
     }

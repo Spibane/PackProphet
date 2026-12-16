@@ -137,8 +137,17 @@ public sealed record TargetSettings(
     public static TargetSettings Default => new(
         new Dictionary<int, int> { [0] = 1, [1] = 1, [2] = 1, [3] = 1 }, new());
 
+    /// <summary>
+    /// A promo set without its own plan wants one of every card, whatever the default says: many
+    /// promos can only ever be had once, so a default asking for two would never finish.
+    /// </summary>
     public RarityPlan PlanFor(string? set = null) =>
-        new(set is not null && PlanBySet.TryGetValue(set, out var p) ? p : DefaultPlan);
+        set is not null && PlanBySet.TryGetValue(set, out var p) ? new(p)
+        : set is not null && Data.CardIndex.IsPromoRun(set) ? PromoPlan
+        : new(DefaultPlan);
+
+    // shortcut: rungs 0-15 stand in for "every rung" (the ladder has 11); widen if it ever outgrows them.
+    private static readonly RarityPlan PromoPlan = RarityPlan.Uniform(Enumerable.Range(0, 16));
 
     public bool HasOverride(string set) => PlanBySet.ContainsKey(set);
 

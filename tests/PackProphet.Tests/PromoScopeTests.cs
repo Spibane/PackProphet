@@ -1,5 +1,6 @@
 using PackProphet.Data;
 using PackProphet.Engine;
+using PackProphet.State;
 
 namespace PackProphet.Tests;
 
@@ -40,6 +41,23 @@ public class PromoScopeTests
         var promo = ix.BySet["PROMO-A"][0];
         var owned = new Collection().With(promo.OwnershipKey, 1);
         Assert.Equal(1, owned.Of(promo));
+    }
+
+    [Fact]
+    public void APromoSetWantsOneOfEveryCard_WhateverTheDefaultSays()
+    {
+        var ix = Snapshot.Index();
+        var targets = TargetSettings.Default with { DefaultPlan = new() { [0] = 2 } };
+        var promoA = ix.BySet["PROMO-A"].Where(c => c.IsPackObtainable).DistinctBy(c => c.OwnershipKey).ToArray();
+
+        var target = new RarityLadderTarget("PROMO-A", targets.PlanFor("PROMO-A"));
+        Assert.All(promoA, c => Assert.Equal(1, target.Required(ix, c)));
+        Assert.Equal(promoA.Length, target.Progress(ix, new Collection()).Wanted);
+
+        // An ordinary set still follows the default, and a promo set's own plan still wins.
+        Assert.Equal(2, targets.PlanFor("A1").Copies(0));
+        var own = targets with { PlanBySet = new() { ["PROMO-A"] = new() { [0] = 1 } } };
+        Assert.False(own.PlanFor("PROMO-A").Wants(1));
     }
 
     [Fact]

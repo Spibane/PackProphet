@@ -39,6 +39,7 @@ public class CardNameTests
     {
         Assert.True(CardName.Same("bulbasaur", "Bulbasaur"));
         Assert.True(CardName.Same("  Mega  Gyarados ex ", "Mega Gyarados ex"));
+        Assert.True(CardName.Same("GalarianZigzagoon", "Galarian Zigzagoon"));
         Assert.True(CardName.Same("Team Rocket s Meowth", "Team Rocket s Meowth"));
     }
 

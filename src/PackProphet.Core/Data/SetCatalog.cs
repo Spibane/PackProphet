@@ -39,8 +39,9 @@ public sealed class SetInfo
 /// Sets grouped into series (A, B, …), so the UI can offer a series at a time rather than one
 /// ever-growing row of every set ever printed.
 ///
-/// Upstream's own grouping is used where it exists — it already places promo sets with their
-/// series — but sets.json lags cards.json for a brand-new set, so any set code the catalogue does
+/// Upstream's own grouping is used where it exists, except that promo sets go to
+/// <see cref="PromoSeries"/> rather than the lettered series upstream files them under: the game
+/// leaves promos out of a series' totals, so this does too. sets.json lags cards.json for a brand-new set, so any set code the catalogue does
 /// not know is placed by deriving the series from its code. A future series C then appears the day
 /// its cards do.
 /// </summary>
@@ -73,7 +74,7 @@ public sealed class SetCatalog
             _byCode[set.Code] = packsInUse.TryGetValue(set.Code, out var packs)
                 ? new SetInfo { Code = set.Code, ReleaseDate = set.ReleaseDate, Count = set.Count, Name = set.Name, Packs = packs }
                 : set;
-            Add(series, set.Code);
+            Add(IsPromoCode(set.Code) ? PromoSeries : series, set.Code);
         }
 
         // Sets present in the card data but absent from the published grouping — a new set
@@ -108,29 +109,44 @@ public sealed class SetCatalog
     /// </summary>
     public const string SpecialSeries = "Special";
 
+    /// <summary>Where every PROMO set is filed, whichever lettered series it came out beside.</summary>
+    public const string PromoSeries = "Promo";
+
+    private static bool IsPromoCode(string code) => code.StartsWith("PROMO", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>0 for a lettered series, 1 for <see cref="PromoSeries"/>, 2 for <see cref="SpecialSeries"/>.</summary>
+    private static int Rank(string series) =>
+        series.Equals(PromoSeries, StringComparison.OrdinalIgnoreCase) ? 1
+        : series.Equals(SpecialSeries, StringComparison.OrdinalIgnoreCase) ? 2 : 0;
+
     /// <summary>
-    /// Series keys, in order. "A" before "B", and so on, with <see cref="SpecialSeries"/> after
-    /// all of them: it is not a step in the release sequence, so it is never "the newest series".
+    /// Series keys, in order. "A" before "B", and so on, then <see cref="PromoSeries"/> and
+    /// <see cref="SpecialSeries"/>: neither is a step in the release sequence, so neither is ever
+    /// "the newest series".
     /// </summary>
     public IReadOnlyList<string> Series =>
         _bySeries.Keys
-            .OrderBy(s => s.Equals(SpecialSeries, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(Rank)
             .ThenBy(s => s, StringComparer.Ordinal)
             .ToArray();
 
     /// <summary>
-    /// What a series is called on screen: "Series B", but "Special Packs" rather than "Series
-    /// Special", which reads as a series that happens to be special.
+    /// What a series is called on screen: "Series B", but "Promos" and "Special Packs" rather than
+    /// "Series Promo" and "Series Special".
     /// </summary>
-    public static string SeriesLabel(string series) =>
-        series.Equals(SpecialSeries, StringComparison.OrdinalIgnoreCase) ? "Special Packs" : $"Series {series}";
+    public static string SeriesLabel(string series) => Rank(series) switch
+    {
+        1 => "Promos",
+        2 => "Special Packs",
+        _ => $"Series {series}",
+    };
 
     /// <summary>
-    /// The newest series of ordinary sets: the one a page opens on. <see cref="SpecialSeries"/>
-    /// sorts last but is skipped here, since its packs are opened on their own currency.
+    /// The newest series of ordinary sets: the one a page opens on. Promos and Special Packs sort
+    /// last but are skipped here, since neither is opened on ordinary hourglasses.
     /// </summary>
     public string? NewestSeries =>
-        Series.LastOrDefault(s => !s.Equals(SpecialSeries, StringComparison.OrdinalIgnoreCase))
+        Series.LastOrDefault(s => Rank(s) == 0)
         ?? Series.LastOrDefault();
 
     public IReadOnlyList<string> SetsIn(string series) =>
@@ -155,8 +171,8 @@ public sealed class SetCatalog
     public DateOnly? ReleaseDateOf(string setCode) => Info(setCode)?.ReleasedOn;
 
     /// <summary>
-    /// A sortable key putting sets in release order within their series, with the series' promo
-    /// set last: A1, A1a, A2 ... A4b, PROMO-A, B1, B1a ... PROMO-B.
+    /// A sortable key putting sets in release order within their series, then the promo sets,
+    /// then Special Packs: A1, A1a, A2 ... A4b, B1, B1a ... PROMO-A, PROMO-B ... SP1.
     ///
     /// One shared definition: two places had been sorting sets by different rules, and a list
     /// sorted by "set" was ordering A1-1, A2-1, A3-1 because it compared card numbers and ignored
@@ -165,9 +181,9 @@ public sealed class SetCatalog
     /// The numeric part is zero-padded rather than compared as text, since ordinally "A10" sorts
     /// before "A2".
     ///
-    /// Promos sort last within their series rather than by date. PROMO-A shares its release date
-    /// with A1 because that is when promos started, and a promo set keeps growing long after the
-    /// numbered sets beside it.
+    /// Promos sort by letter rather than by date. PROMO-A shares its release date with A1 because
+    /// that is when promos started, and a promo set keeps growing long after the numbered sets
+    /// beside it.
     /// </summary>
     public string SortKey(string setCode) =>
         _sortKeys.TryGetValue(setCode, out var cached) ? cached : _sortKeys[setCode] = BuildSortKey(setCode);
@@ -184,10 +200,9 @@ public sealed class SetCatalog
 
     private string BuildSortKey(string setCode)
     {
-        // "~" sorts after every letter, so Special Packs follow the newest lettered series here as
-        // they do in Series, rather than landing wherever "Special" falls in the alphabet.
-        var series = SeriesOf(setCode) is var s && s.Equals(SpecialSeries, StringComparison.OrdinalIgnoreCase)
-            ? "~" : s;
+        // "|" and "~" sort after every letter, so promos then Special Packs follow the newest
+        // lettered series here as they do in Series, rather than landing where their names fall.
+        var series = SeriesOf(setCode) is var s ? Rank(s) switch { 1 => "|", 2 => "~", _ => s } : "";
         var promo = CardIndex.IsPromoSet(setCode) ? "1" : "0";
 
         // Letters, digits, then an optional suffix — "A2b" is series A, set 2, revision b. Read by
@@ -216,12 +231,11 @@ public sealed class SetCatalog
 
     /// <summary>
     /// Series implied by a set code: the leading letters, except that "PROMO-A" belongs to
-    /// series A rather than to a series called "PROMO", and "SP1" to <see cref="SpecialSeries"/>.
+    /// <see cref="PromoSeries"/> and "SP1" to <see cref="SpecialSeries"/>.
     /// </summary>
     public static string SeriesFromCode(string code)
     {
-        if (code.StartsWith("PROMO-", StringComparison.OrdinalIgnoreCase))
-            return code["PROMO-".Length..].ToUpperInvariant();
+        if (IsPromoCode(code)) return PromoSeries;
 
         // "SP2" is not series SP: upstream files Special Packs under a series of their own.
         if (CardIndex.IsSpecialSet(code)) return SpecialSeries;

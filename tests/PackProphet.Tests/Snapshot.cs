@@ -111,6 +111,10 @@ internal static class Snapshot
         if (newest.All(c => facts.ForPrinting(c) is null))
             awaiting.UnionWith(newest.Select(c => c.Key));
 
+        // Printings upstream has not numbered yet: SP1's three animated Mews are -1..-3 in the card
+        // list and 28..30 in the detail, so no printing key can join them.
+        awaiting.UnionWith(Index().All.Where(c => c.Number <= 0 && facts.ForPrinting(c) is null).Select(c => c.Key));
+
         foreach (var (set, cards) in Index().BySet.Where(kv => CardIndex.IsPromoSet(kv.Key)))
             awaiting.UnionWith(cards.OrderByDescending(c => c.Number)
                                     .TakeWhile(c => facts.ForPrinting(c) is null)

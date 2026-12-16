@@ -86,7 +86,7 @@ public class RecentPromosTests
         Assert.True(CardIndex.IsPromoSet(current));
 
         var newestSeries = Sets.NewestSeries;
-        Assert.Equal(newestSeries, SetCatalog.SeriesFromCode(current));
+        Assert.Equal(newestSeries, CardIndex.PromoLetter(current).ToString());
     }
 
     [Fact]

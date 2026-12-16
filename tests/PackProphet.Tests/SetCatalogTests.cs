@@ -8,17 +8,16 @@ public class SetCatalogTests
         new(Snapshot.PublishedSets(), Snapshot.Index().BySet.Keys);
 
     [Fact]
-    public void GroupsTheRealDataIntoItsSeries_WithSpecialLast()
+    public void GroupsTheRealDataIntoItsSeries_WithPromosThenSpecialLast()
     {
         var catalog = Real();
-        Assert.Equal(new[] { "A", "B", "C", "Special" }, catalog.Series);
+        Assert.Equal(new[] { "A", "B", "C", "Promo", "Special" }, catalog.Series);
 
-        // Promo sets belong to their series, not a series of their own.
-        Assert.Contains("PROMO-A", catalog.SetsIn("A"));
-        Assert.Contains("PROMO-B", catalog.SetsIn("B"));
-        Assert.Contains("PROMO-C", catalog.SetsIn("C"));
+        // Promo sets are a series of their own: the game leaves them out of a series' totals.
+        Assert.Equal(new[] { "PROMO-A", "PROMO-B", "PROMO-C" }, catalog.SetsIn(SetCatalog.PromoSeries));
+        Assert.DoesNotContain("PROMO-A", catalog.SetsIn("A"));
         Assert.Equal("A", catalog.SeriesOf("A4b"));
-        Assert.Equal("B", catalog.SeriesOf("PROMO-B"));
+        Assert.Equal(SetCatalog.PromoSeries, catalog.SeriesOf("PROMO-B"));
         Assert.Equal(SetCatalog.SpecialSeries, catalog.SeriesOf("SP1"));
     }
 
@@ -39,7 +38,7 @@ public class SetCatalogTests
         // but the order should not depend on that.
         var catalog = new SetCatalog(null, ["SP1", "C1", "T1", "PROMO-T"]);
 
-        Assert.Equal(new[] { "C", "T", "Special" }, catalog.Series);
+        Assert.Equal(new[] { "C", "T", "Promo", "Special" }, catalog.Series);
         Assert.True(string.CompareOrdinal(catalog.SortKey("SP1"), catalog.SortKey("PROMO-T")) > 0);
     }
 
@@ -53,13 +52,15 @@ public class SetCatalogTests
     }
 
     [Fact]
-    public void SetsAreInReleaseOrderWithPromosLast()
+    public void SetsAreInReleaseOrder_AndPromosSortAfterEveryLetteredSet()
     {
-        var a = Real().SetsIn("A");
+        var catalog = Real();
+        var a = catalog.SetsIn("A");
         Assert.Equal("A1", a[0]);
         Assert.Equal("A1a", a[1]);
         Assert.Equal("A2", a[2]);
-        Assert.Equal("PROMO-A", a[^1]);
+        Assert.True(string.CompareOrdinal(catalog.SortKey("PROMO-A"), catalog.SortKey(catalog.SetsIn("C")[^1])) > 0);
+        Assert.True(string.CompareOrdinal(catalog.SortKey("SP1"), catalog.SortKey("PROMO-C")) > 0);
     }
 
     [Fact]
@@ -79,16 +80,17 @@ public class SetCatalogTests
     {
         var catalog = new SetCatalog(null, ["C1", "C1a", "PROMO-C", "D1"]);
 
-        Assert.Equal(new[] { "C", "D" }, catalog.Series);
-        Assert.Equal(new[] { "C1", "C1a", "PROMO-C" }, catalog.SetsIn("C"));
+        Assert.Equal(new[] { "C", "D", "Promo" }, catalog.Series);
+        Assert.Equal(new[] { "C1", "C1a" }, catalog.SetsIn("C"));
+        Assert.Equal("D", catalog.NewestSeries);
     }
 
     [Theory]
     [InlineData("A1", "A")]
     [InlineData("A4b", "A")]
     [InlineData("B12", "B")]
-    [InlineData("PROMO-A", "A")]
-    [InlineData("PROMO-C", "C")]
+    [InlineData("PROMO-A", "Promo")]
+    [InlineData("PROMO-C", "Promo")]
     public void SeriesIsDerivableFromACodeAlone(string code, string series) =>
         Assert.Equal(series, SetCatalog.SeriesFromCode(code));
 
@@ -182,7 +184,7 @@ public class SetCatalogTests
         var mixed = new[] { "B1", "PROMO-A", "A1", "PROMO-B", "A4b", "B4" };
 
         Assert.Equal(
-            new[] { "A1", "A4b", "PROMO-A", "B1", "B4", "PROMO-B" },
+            new[] { "A1", "A4b", "B1", "B4", "PROMO-A", "PROMO-B" },
             mixed.OrderBy(sets.SortKey, StringComparer.Ordinal).ToArray());
     }
 

@@ -90,9 +90,5 @@ public class PackArtCatalogTests
 
         Assert.NotEmpty(promoKeys);
         Assert.All(promoKeys, k => Assert.Null(catalog.UrlFor(k)));
-
-        // And the set-code translation itself works, which is what would matter if the names
-        // ever aligned.
-        Assert.Equal("PROMO-A", SetCatalog.SeriesFromCode("PROMO-A") is "A" ? "PROMO-A" : "?");
     }
 }

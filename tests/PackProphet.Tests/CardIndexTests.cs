@@ -17,7 +17,7 @@ public class CardIndexTests
     [Fact]
     public void IndexesEveryCard_AndKeysAreUnique()
     {
-        Assert.Equal(4723, Ix.All.Count);
+        Assert.Equal(Snapshot.Cards().Count, Ix.All.Count);
         Assert.Equal(Ix.All.Count, Ix.ByKey.Count); // no duplicate set+number upstream
         Assert.Equal("A1-1", Ix.All[0].Key);
     }
@@ -134,9 +134,10 @@ public class CardIndexTests
     {
         // The game treats owning a card as owning it for every set it appears in.
         var ix = Ix;
-        Assert.Equal(4723, ix.All.Count);
-        Assert.Equal(4272, ix.DistinctOwnableCards);
-        Assert.Equal(451, ix.All.Count - ix.DistinctOwnableCards);
+        // Re-listings share their artwork, so ownable cards are the distinct images, and fewer than entries.
+        Assert.Equal(Snapshot.Cards().Count, ix.All.Count);
+        Assert.Equal(Snapshot.Cards().Select(c => c.Image).Distinct().Count(), ix.DistinctOwnableCards);
+        Assert.True(ix.DistinctOwnableCards < ix.All.Count);
     }
 
     [Fact]

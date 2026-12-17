@@ -46,13 +46,13 @@ public class TrackerImportTests
         var preview = TrackerImport.FromCsv(csv.ToString(), index);
 
         Assert.Empty(preview.Problems);
-        Assert.Equal(4577, preview.RowsRead);
-        Assert.Equal(4577, preview.RowsMatched);
+        Assert.Equal(Snapshot.Cards().Count, preview.RowsRead);
+        Assert.Equal(Snapshot.Cards().Count, preview.RowsMatched);
         Assert.Equal(0, preview.RowsUnmatched);
 
-        // The 451 rows that collapse are re-listings — the same artwork printed in a later set.
-        Assert.Equal(451, preview.RowsCollapsed);
-        Assert.Equal(4126, preview.DistinctOwned);
+        // The rows that collapse are re-listings — the same artwork printed in a later set.
+        Assert.Equal(Snapshot.Cards().Count - Snapshot.Cards().Select(c => c.Image).Distinct().Count(), preview.RowsCollapsed);
+        Assert.Equal(Snapshot.Cards().Select(c => c.Image).Distinct().Count(), preview.DistinctOwned);
         Assert.Equal(index.DistinctOwnableCards, preview.DistinctOwned);
     }
 

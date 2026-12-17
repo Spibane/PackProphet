@@ -2,6 +2,7 @@ namespace PackProphet.App.Tests;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using PackProphet.Data;
 using PackProphet.Engine;
 using PackProphet.Pages;
 
@@ -24,8 +25,14 @@ public class CollectionPageTests : AppHost
         // SP1: a pack opened on its own weekly hourglass, and never the set being worked through.
         var page = await PageAsync();
 
+        var newest = Session.Index.BySet.Keys
+            .Where(s => !CardIndex.IsPromoSet(s) && !CardIndex.IsSpecialSet(s))
+            .OrderByDescending(s => Session.Sets.ReleaseDateOf(s) ?? DateOnly.MinValue)
+            .ThenByDescending(s => Session.Sets.SortKey(s), StringComparer.Ordinal)
+            .First();
+
         var active = page.Find(".set-tab.active .lbl").TextContent;
-        Assert.Contains("C1", active);
+        Assert.Contains(newest, active);
         Assert.DoesNotContain("SP1", active);
     }
 

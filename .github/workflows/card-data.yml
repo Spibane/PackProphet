@@ -368,3 +368,39 @@ jobs:
               --title "${TITLE}" \
               --body "$BODY"
           fi
+
+      # The pull request merges itself once its build passes, so a release that only adds cards
+      # needs nobody. A failed build leaves it open for a person, and a later run merges it once
+      # their fix is green: this runs whenever the pull request is open, not only when this run
+      # changed it.
+      #
+      # The app has to be exempt from the review rule on main, which is set by hand in the
+      # repository's "main" ruleset as a bypass for the card-data app. Without the app's token
+      # there is nothing exempt to merge with, so the step is skipped.
+      - name: Merge once the build passes
+        if: steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          branch="chore/card-data"
+          if ! gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            echo "no open pull request"
+            exit 0
+          fi
+
+          # Pinned before waiting, so a push made while the build runs is not merged untested.
+          head=$(gh pr view "$branch" --json headRefOid --jq .headRefOid)
+
+          # A push's checks take a few seconds to register, and until then there is nothing to
+          # watch.
+          for _ in $(seq 30); do
+            [ -n "$(gh pr checks "$branch" 2>/dev/null)" ] && break
+            sleep 10
+          done
+
+          if gh pr checks "$branch" --watch --fail-fast --interval 30; then
+            gh pr merge "$branch" --merge --match-head-commit "$head"
+            echo "merged"
+          else
+            echo "the build failed; the pull request waits for a fix"
+          fi

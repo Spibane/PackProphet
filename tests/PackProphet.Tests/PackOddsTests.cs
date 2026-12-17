@@ -232,7 +232,7 @@ public class PackOddsTests
     {
         var sets = Odds.UnpriceablePacks.Select(k => k.Split(':')[0]).Distinct().OrderBy(s => s);
 
-        // C1, released 2026-10-29 and published in 2.13.1 without rates. SP1 came without them
+        // C1, released 2026-10-29, and C2, both published without rates as of 2.15.0. SP1 came without them
         // too, and is not listed: a Special Pack is never bought with hourglasses, so a missing
         // price for it is not a gap in any plan. That is
         // the normal state: card data appears upstream as soon as a set is announced and pull
@@ -242,7 +242,7 @@ public class PackOddsTests
         //
         // Promos are NOT listed. They have no rates either, but they are not packs anyone can
         // choose to open, so warning about them would report a problem the user cannot act on.
-        Assert.Equal(new[] { "C1" }, sets);
+        Assert.Equal(new[] { "C1", "C2" }, sets);
         Assert.True(Snapshot.Rates().Covers("B4b"));
     }
 

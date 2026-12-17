@@ -25,7 +25,7 @@ public class CollectionPageTests : AppHost
         var page = await PageAsync();
 
         var active = page.Find(".set-tab.active .lbl").TextContent;
-        Assert.Contains("C1", active);
+        Assert.Contains("C2", active);
         Assert.DoesNotContain("SP1", active);
     }
 

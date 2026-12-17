@@ -399,7 +399,9 @@ jobs:
           done
 
           if gh pr checks "$branch" --watch --fail-fast --interval 30; then
-            gh pr merge "$branch" --merge --match-head-commit "$head"
+            # --admin is how an exempt actor uses its bypass: without it gh refuses the merge for
+            # want of the review the ruleset asks everyone else for.
+            gh pr merge "$branch" --merge --admin --match-head-commit "$head"
             echo "merged"
           else
             echo "the build failed; the pull request waits for a fix"

@@ -262,6 +262,27 @@ function move(state, delta) {
     });
 }
 
+/// The step to the tile straight above or below. Not always a row's worth of indexes: a grid that
+/// starts each set on a new row, or puts a spacer before it, shifts the columns at every set.
+/// Falls back to the plain count when the neighbouring row is not rendered.
+function vertical(state, dir, cols) {
+    const here = tileAt(state.host, state.idx);
+    if (!here) return dir * cols;
+    const r = here.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    let best = null, bestDy = Infinity, bestDx = Infinity;
+    for (const t of tiles(state.host)) {
+        const b = t.getBoundingClientRect();
+        const dy = (b.top - r.top) * dir;
+        if (dy < r.height / 2) continue;
+        const dx = Math.abs(b.left + b.width / 2 - x);
+        if (dy < bestDy - 1 || (Math.abs(dy - bestDy) <= 1 && dx < bestDx)) {
+            best = t; bestDy = dy; bestDx = dx;
+        }
+    }
+    return best ? Number(best.getAttribute('data-idx')) - state.idx : dir * cols;
+}
+
 function onKeyDown(e) {
     const state = stateOf(e);
     if (!state || inControl(e.target)) return;
@@ -272,8 +293,8 @@ function onKeyDown(e) {
     switch (e.key) {
         case 'ArrowRight': stepAndMaybeRange(state, e, 1); break;
         case 'ArrowLeft': stepAndMaybeRange(state, e, -1); break;
-        case 'ArrowDown': stepAndMaybeRange(state, e, cols); break;
-        case 'ArrowUp': stepAndMaybeRange(state, e, -cols); break;
+        case 'ArrowDown': stepAndMaybeRange(state, e, vertical(state, 1, cols)); break;
+        case 'ArrowUp': stepAndMaybeRange(state, e, vertical(state, -1, cols)); break;
         case 'PageDown': stepAndMaybeRange(state, e, cols * 5); break;
         case 'PageUp': stepAndMaybeRange(state, e, -cols * 5); break;
         // Not range-aware: jump() estimates a position from the scroller rather than stepping

@@ -183,6 +183,7 @@ public abstract class AppHost : TestContext
         Services.AddSingleton<NavHistory>();
         Services.AddSingleton<PaletteSwitch>();
         Services.AddSingleton<GridFocus>();
+        Services.AddSingleton<CollectionFilters>();
         Services.AddSingleton<ArtHashSource>();
         Services.AddSingleton<TypeBadgeSource>();
         Services.AddSingleton<ShotScanner>();

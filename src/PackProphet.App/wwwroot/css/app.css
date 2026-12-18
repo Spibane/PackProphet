@@ -348,10 +348,12 @@ main .page-head .rail-toggle { display: none; }
     grid-area: 1 / 2;
     align-self: start;
     z-index: 5;
-    margin: .4rem .5rem 0;
+    /* Hung from the bar above rather than floating under it: the space that was a margin, with
+       cards scrolling through it, is the strip's own top padding (see .grid-spy). */
+    margin: 0 .5rem;
     border: 1px solid var(--bs-border-color);
-    border-bottom: 1px solid var(--bs-border-color);
-    border-radius: var(--pp-r-sm);
+    border-top: 0;
+    border-radius: 0 0 var(--pp-r-sm) var(--pp-r-sm);
     box-shadow: 0 1px 6px rgba(0, 0, 0, .25);
 }
 
@@ -3493,13 +3495,17 @@ summary:hover .fold-hint { border-color: var(--bs-primary); color: var(--bs-body
        wraps into a second row on a phone and grows when a filter chip appears, so js/gridspy.js
        measures it and publishes --bars-h. The fallback of 0 is what an unmeasured grid gets, which
        is the old behaviour rather than a broken one. */
-    position: sticky; top: var(--bars-h, 0px); z-index: 4;
+    /* 1px under the bar above, which draws over it. A notice bar above the page leaves everything
+       on a fractional pixel, and iPad Safari snaps the two sticky edges apart, showing a sliver of
+       scrolling cards between them. The space under the bar is the strip's own top padding, so
+       nothing scrolls through it. */
+    position: sticky; top: calc(var(--bars-h, 0px) - 1px); z-index: 4;
     /* Hidden until the script has a set to name. A class rather than :empty, because the strip has
        children of its own now; see the note in js/gridspy.js on why that is safe against the
        render diff. */
     display: none;
     align-items: center; gap: .4rem;
-    padding: .2rem calc(.75rem + var(--safe-r)) .2rem calc(.75rem + var(--safe-l));
+    padding: .5rem calc(.75rem + var(--safe-r)) .2rem calc(.75rem + var(--safe-l));
     border-bottom: 1px solid var(--bs-border-color);
     /* Opaque: cards scroll under it. */
     background: var(--bs-tertiary-bg);
@@ -3549,6 +3555,27 @@ summary:hover .fold-hint { border-color: var(--bs-primary); color: var(--bs-body
     padding: calc(var(--grid-gap) / 2) calc(var(--grid-gap) + var(--safe-r))
              calc(var(--grid-gap) / 2) calc(var(--grid-gap) + var(--safe-l));
 }
+
+/* Set boundaries in a grid spanning several sets. Every row stays one height, which the virtualiser
+   and scroll restore depend on: with breaks on, a divider takes a whole row's height (set inline,
+   from the measured row) and carries the pack's logo and name; with breaks off, a spacer takes one
+   tile's place. */
+.set-divider {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+    margin: 0 calc(var(--grid-gap) + var(--safe-r)) 0 calc(var(--grid-gap) + var(--safe-l));
+    border-top: 1px solid var(--bs-border-color);
+    font-size: .95rem; font-weight: 600; letter-spacing: .02em; color: var(--bs-secondary-color);
+    text-align: center;
+}
+.set-divider img { height: 40%; max-width: 60%; width: auto; object-fit: contain; }
+.set-spacer {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
+    padding: 8%;
+    border-radius: 6px;
+    border: 1px dashed var(--bs-border-color);
+    font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); text-align: center;
+}
+.set-spacer img { width: 100%; height: auto; max-height: 40%; object-fit: contain; }
 
 /* A tile is the art plus a caption strip under it.
    The count, the info button and the heart were all badges over the artwork. One was fine; three

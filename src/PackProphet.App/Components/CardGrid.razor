@@ -655,12 +655,43 @@ else
                what should have been happening all along. *@
             @* Guarded like the attributes below it: a row is never empty by construction, and
                the key must not be the thing that discovers otherwise. *@
-            <div @key="@(row.Count > 0 ? (object)row[0].Card.Key : row)"
+            @* A set's divider: a whole row, exactly a card row's height, so every row stays one
+               height. Taller rows only where a set starts made the virtualiser misplace rows by
+               up to 117px mid-scroll. *@
+            @if (row.Head is { } first)
+            {
+                <div @key="@("head:" + first.Key)" class="set-divider" role="row" aria-label="@GroupLabelOf(first)"
+                     style="height:@(RowHeight.ToString(System.Globalization.CultureInfo.InvariantCulture))px"
+                     data-group="@GroupLabelOf(first)" data-group-art="@GroupArtFor(first)">
+                    @if (GroupArtFor(first) is { Length: > 0 } logo)
+                    {
+                        <img src="@logo" alt="" draggable="false" />
+                    }
+                    <span>@GroupLabelOf(first)</span>
+                </div>
+            }
+            else
+            {
+            @* A spacer and the card after it can share a row, and a spacer can end one row with
+               its card starting the next, so a spacer's key is marked as its own. *@
+            <div @key="@(row.Cells.Count > 0 ? (object)RowKey(row.Cells[0]) : row)"
                  class="card-row" style="grid-template-columns:repeat(@EffectiveColumns,minmax(0,1fr))" role="row"
-                 data-group="@(row.Count > 0 ? GroupLabelOf(row[0].Card) : null)"
-                 data-group-art="@(row.Count > 0 ? GroupArtFor(row[0].Card) : null)">
-                @foreach (var (card, idx) in row)
+                 data-group="@(row.Cells.Count > 0 ? GroupLabelOf(row.Cells[0].Card) : null)"
+                 data-group-art="@(row.Cells.Count > 0 ? GroupArtFor(row.Cells[0].Card) : null)">
+                @foreach (var (card, idx) in row.Cells)
                 {
+                    if (idx < 0)
+                    {
+                        <div @key="RowKey((card, idx))" class="set-spacer" role="gridcell"
+                             aria-label="@GroupLabelOf(card)">
+                            @if (GroupArtFor(card) is { Length: > 0 } logo)
+                            {
+                                <img src="@logo" alt="" draggable="false" />
+                            }
+                            <span>@GroupLabelOf(card)</span>
+                        </div>
+                        continue;
+                    }
                     <CardTile @key="card.Key" Card="card" Index="idx"
                               DomId="@($"{_gridId}-tile-{idx}")"
                               Label="@Describe(card, CountOf(card))"
@@ -676,6 +707,7 @@ else
                               OnActivate="Activate" />
                 }
             </div>
+            }
         </Virtualize>
     }
 </div>
@@ -820,6 +852,7 @@ else
     /// </summary>
     private float GridGap => _gridPx > 0 && _gridPx <= PhoneGridPx ? 8f : 14f;
 
+
     /// <summary>Most columns a phone gets, whatever the setting says. The mock's figure.</summary>
     private const int PhoneColumns = 3;
 
@@ -934,7 +967,24 @@ else
     /// </summary>
     [Parameter] public RenderFragment? FilterChips { get; set; }
 
-    private List<List<(PocketCard Card, int Index)>> _rows = [];
+    /// <summary>
+    /// One rendered row: tiles, or with <c>Head</c> set and no cells, the divider before a set when
+    /// sets start on rows of their own. An Index of -1 marks a spacer standing for the set that
+    /// <c>Card</c> opens.
+    /// </summary>
+    private sealed record GridRow(List<(PocketCard Card, int Index)> Cells, PocketCard? Head);
+
+    private List<GridRow> _rows = [];
+
+    /// <summary>
+    /// Start each set on its own row under its pack name; off, a spacer tile with the pack's logo
+    /// marks where each set begins. Only acts on a tile grid holding more than one set in one run
+    /// each, which a sort by name or rarity would break up.
+    /// </summary>
+    [Parameter] public bool SetBreaks { get; set; }
+
+    /// <summary>Whether this render marks set boundaries, and with divider rows.</summary>
+    private bool _marking, _headed;
 
     // Sweep hit-tests by data-idx, so list rows need the same positional index the grid uses.
     private Dictionary<string, int> _indexOf = [];
@@ -1156,6 +1206,9 @@ else
     private bool _contentChanged;
     private string _lastContentSignature = "";
 
+    private static string RowKey((PocketCard Card, int Index) cell) =>
+        cell.Index < 0 ? "set:" + cell.Card.Key : cell.Card.Key;
+
     /// <summary>
     /// A long press on a tile opens card detail. The tile detects the hold; navigating is this
     /// component's job, since the tile knows nothing about routing.
@@ -1310,14 +1363,56 @@ else
         _indexOf = new Dictionary<string, int>(_flat.Count);
         for (var i = 0; i < _flat.Count; i++) _indexOf[_flat[i].Key] = i;
 
-        var cols = EffectiveColumns;
-        var rows = new List<List<(PocketCard, int)>>((_flat.Count / cols) + 1);
-        for (var i = 0; i < _flat.Count; i += cols)
+        // Each set in one unbroken run, or there is no single place to mark it.
+        _marking = _multiGroup && !ListView;
+        if (_marking)
         {
-            var row = new List<(PocketCard, int)>(cols);
-            for (var j = i; j < Math.Min(i + cols, _flat.Count); j++) row.Add((_flat[j], j));
-            rows.Add(row);
+            var seen = new HashSet<string>();
+            string? last = null;
+            foreach (var card in _flat)
+            {
+                var g = GroupOf!(card);
+                if (g == last) continue;
+                if (!seen.Add(g)) { _marking = false; break; }
+                last = g;
+            }
         }
+        _headed = _marking && SetBreaks;
+
+        // Every row stays one height either way, which the virtualiser and scroll restore rely on:
+        // a spacer takes a tile's place, and a divider takes a row's.
+        var cols = EffectiveColumns;
+        var rows = new List<GridRow>((_flat.Count / cols) + 1);
+        var cells = new List<(PocketCard, int)>(cols);
+        string? group = null;
+
+        void Close()
+        {
+            if (cells.Count > 0) rows.Add(new GridRow(cells, null));
+            cells = new List<(PocketCard, int)>(cols);
+        }
+
+        for (var i = 0; i < _flat.Count; i++)
+        {
+            var card = _flat[i];
+            if (_marking && GroupOf!(card) is var g && g != group)
+            {
+                group = g;
+                if (_headed)
+                {
+                    Close();
+                    rows.Add(new GridRow([], card));
+                }
+                else
+                {
+                    if (cells.Count == cols) Close();
+                    cells.Add((card, -1));
+                }
+            }
+            if (cells.Count == cols) Close();
+            cells.Add((card, i));
+        }
+        Close();
         _rows = rows;
     }
 

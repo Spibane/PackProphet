@@ -469,6 +469,41 @@ public class GridFilterTests : AppHost
     }
 
     [Fact]
+    public async Task Sets_get_a_divider_row_with_breaks_on_and_a_spacer_tile_with_them_off()
+    {
+        // Either way every row stays one height: a divider takes a whole row, a spacer one tile.
+        var page = await PageAsync();
+
+        await ChooseAsync(page, "A", "A1");
+        Assert.Empty(page.FindAll(".set-divider"));
+        Assert.Empty(page.FindAll(".set-spacer"));
+
+        await ChooseAsync(page, "*", "All cards");
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".set-divider")));
+        Assert.Empty(page.FindAll(".set-spacer"));
+        Assert.All(page.FindAll(".set-divider"), d => Assert.Empty(d.QuerySelectorAll("[data-idx]")));
+
+        Session.SetSetBreaks(false);
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".set-spacer")));
+        Assert.Empty(page.FindAll(".set-divider"));
+        // A spacer is not a card: nothing that walks cards by index may land on it.
+        Assert.All(page.FindAll(".set-spacer"), sp => Assert.Null(sp.GetAttribute("data-idx")));
+    }
+
+    [Fact]
+    public async Task Filters_survive_leaving_the_page_and_coming_back()
+    {
+        var page = await PageAsync();
+        page.Find(".grid-search").Input("wurmple");
+        page.Find("select[aria-label='Ownership']").Change("missing");
+
+        // Card detail and back: a fresh page instance, the same session.
+        var again = RenderComponent<Collection>();
+        Assert.Equal("wurmple", again.Find(".grid-search").GetAttribute("value"));
+        Assert.Equal("missing", again.Find("select[aria-label='Ownership']").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task The_strip_carries_the_sets_logo_beside_its_name()
     {
         // The wordmark, not a booster: it is what the log screen and the set tabs both use, and one

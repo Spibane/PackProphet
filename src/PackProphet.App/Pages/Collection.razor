@@ -5,6 +5,7 @@
 @inject UiBusy Busy
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@inject CollectionFilters Kept
 
 <PageTitle>Collection · PackProphet</PageTitle>
 
@@ -174,7 +175,7 @@ else
               ListView="Session.ListView" ListViewChanged="Session.SetListView"
               Roomy="Session.ListRoomy" RoomyChanged="Session.SetListRoomy"
               RungOf="Session.Index.Rung" TypeOf="Session.TypesOf" StageOf="Session.StageLabel"
-              SortKeyOf="Session.Sets.SortKey" GroupOf="GroupLabel" GroupArtOf="GroupArt"
+              SortKeyOf="Session.Sets.SortKey" GroupOf="GroupLabel" GroupArtOf="GroupArt" SetBreaks="Session.SetBreaks"
               WantedOf="WantedOf" OnWant="ToggleWant"
               ShowCount="false" ImgFailedChanged="OnArtFailed" ActiveFilters="ActiveFilters"
               FactOf="Session.FactFor" FactsReady="Session.FactsReady">
@@ -220,7 +221,7 @@ else
         </FilterChips>
 
         <Filters>
-            <select class="form-select form-select-sm" aria-label="Ownership" @onchange="OnOwnFilter">
+            <select class="form-select form-select-sm" aria-label="Ownership" value="@_own" @onchange="OnOwnFilter">
                 <option value="all">All Cards</option>
                 <option value="missing">Missing Only</option>
                 <option value="owned">Owned Only</option>
@@ -481,8 +482,9 @@ else
 
     private string _set = "A1";
     private string _series = "A";
-    private string _search = "";
-    private string _own = "all";
+    // Filters live in CollectionFilters so they outlast a visit to card detail.
+    private string _search { get => Kept.Search; set => Kept.Search = value; }
+    private string _own { get => Kept.Own; set => Kept.Own = value; }
 
     /// <summary>
     /// Art the CDN did not give us, reported by the grid. Said beside the total on the set bar,
@@ -497,12 +499,16 @@ else
     /// Rarity rungs to show. Empty means every rarity rather than none: a filter nobody has
     /// touched must not hide the page's contents, and "show me nothing" is not a view anyone wants.
     /// </summary>
-    private readonly HashSet<int> _rarities = [];
+    private HashSet<int> _rarities => Kept.Rarities;
 
     /// <summary>Card types to show, by the label the facts carry. Empty means every type.</summary>
-    private readonly HashSet<string> _types = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _types => Kept.Types;
 
-    private string _pack = "";
+    private string _pack
+    {
+        get => Kept.PackSet == _set ? Kept.Pack : "";
+        set { Kept.Pack = value; Kept.PackSet = _set; }
+    }
 
     private string[] _sets = [];
 

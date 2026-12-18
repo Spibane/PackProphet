@@ -146,8 +146,7 @@ public sealed class RouteCost
             PacksEquivalent: packs,
             Points: rarity.Points,
             Note: $"{rarity.Points} points, or {packs:N0} packs of {card.Set} at " +
-                  $"{GameRules.PackPointsPerPack}/pack. Points accrue while you open, so this " +
-                  "is what you give up from a shared per-set budget, not extra packs.");
+                  $"{GameRules.PackPointsPerPack}/pack.");
     }
 
     private RouteOption Trade(PocketCard card, Collection owned)
@@ -183,7 +182,7 @@ public sealed class RouteCost
 
         var note = spares > 0
             ? $"{spares} spare {card.Rarity} to offer."
-            : $"No spare {card.Rarity} to offer — trades must be same-rarity.";
+            : $"No spare {card.Rarity} to offer; trades must be same-rarity.";
 
         return new(AcquisitionRoute.Trade, spares > 0,
             Dust: rarity.TradePrice,
@@ -250,7 +249,7 @@ public sealed class RouteCost
 
         return new(AcquisitionRoute.Share, true,
             Note: "A friend can send it for no card back, no dust and no stamina. You can " +
-                  $"receive {GameRules.SharesReceivedPerDay} a day, so the cost is the day.");
+                  $"receive {GameRules.SharesReceivedPerDay} a day.");
     }
 
     private RouteOption Wonder(PocketCard card)

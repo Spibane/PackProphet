@@ -87,7 +87,7 @@ public sealed class DeckLinter
 
         foreach (var (name, count) in byName.Where(kv => kv.Value > GameRules.MaxCopiesPerName))
             findings.Add(new(LintSeverity.Error, "copy-limit",
-                $"{count} copies of \"{name}\" — the limit is {GameRules.MaxCopiesPerName} per name."));
+                $"{count} copies of \"{name}\"; the limit is {GameRules.MaxCopiesPerName} per name."));
     }
 
     private void CheckEnergyTypes(IReadOnlyList<EnergyType> energies, List<LintFinding> findings)

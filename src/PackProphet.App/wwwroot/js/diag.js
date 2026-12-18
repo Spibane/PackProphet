@@ -7,9 +7,20 @@
     // a phone reading a cached copy produces an OLD report that looks like a current one, and two
     // rounds of this investigation were spent comparing readings taken from different versions of
     // this file without knowing it.
-    const VERSION = 'diag/6';
+    const VERSION = 'diag/7';
 
     let box = null, n = 0;
+
+    // The panel is a developer tool: visitors never see it unless they opt in. `?diag` in the URL
+    // turns it on for this device and `?diag=0` turns it off. Errors are still caught and counted
+    // either way, so turning it on later loses nothing but the rows from before.
+    const DIAG_KEY = 'packprophet.diag';
+    let enabled = false;
+    try {
+        const q = new URLSearchParams(location.search).get('diag');
+        if (q !== null) localStorage.setItem(DIAG_KEY, q === '0' ? '0' : '1');
+        enabled = localStorage.getItem(DIAG_KEY) === '1';
+    } catch { /* storage blocked: stays off */ }
 
     // Captured before anything is patched, and declared up here because they are used during
     // load -- by the capture listener below -- as well as by the wrappers installed at the end.
@@ -169,6 +180,8 @@
     /// The new row, or null when the cap swallowed it.
     function addRow(kind, msg, extra) {
         n++;
+        // A failed save is the user's problem, not a developer's, so it shows regardless.
+        if (!enabled && kind !== 'storage') return null;
         if (!box) {
             box = document.createElement('div');
             box.id = 'diag';

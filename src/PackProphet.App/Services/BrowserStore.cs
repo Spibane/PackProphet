@@ -39,6 +39,10 @@ public sealed class BrowserStore : IAsyncDisposable
         catch (JSException) { /* nothing to remove from */ }
     }
 
+    /// <summary>Erase every key this app has on the device and reload into a first run.</summary>
+    public async Task WipeAllAsync() =>
+        await (await ModuleAsync()).InvokeVoidAsync("wipe");
+
     public async ValueTask DisposeAsync()
     {
         if (_module is null) return;

@@ -321,6 +321,12 @@ public sealed record Prefs(string Theme = "auto", int GridColumns = 0, bool Show
     public bool ShowEvolutionGaps { get; init; } = true;
 
     /// <summary>
+    /// Start each set on its own row under its pack name when the collection grid spans several.
+    /// Off, the sets run on and a spacer tile with the next set's pack marks where one begins.
+    /// </summary>
+    public bool SetBreaks { get; init; } = true;
+
+    /// <summary>
     /// Whether Wonder Pick still explains what it is for. The paragraph exists because the page is
     /// easy to mistake for something the game already does, and that is a thing you need told
     /// once — after which it is a wall of text above the control you came to use.

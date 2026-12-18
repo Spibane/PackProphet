@@ -66,6 +66,17 @@
             </span>
         </label>
     </div>
+    <div class="form-check mb-4">
+        <input class="form-check-input" type="checkbox" id="setbreaks"
+               checked="@Session.SetBreaks"
+               @onchange="e => Session.SetSetBreaks((bool)(e.Value ?? false))" />
+        <label class="form-check-label" for="setbreaks">
+            Start Each Set on a New Row
+            <span class="d-block small text-body-secondary">
+                When the collection shows more than one set. Off, a pack tile marks where each set begins.
+            </span>
+        </label>
+    </div>
 
     @* Beside the gap bar because it is the same kind of setting: how much a page explains itself.
        Both are dismissible in place, and this is where a dismissal is undone. *@

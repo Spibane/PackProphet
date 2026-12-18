@@ -1805,6 +1805,18 @@ public sealed class AppSession : IAsyncDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>Whether a grid spanning several sets starts each on its own row.</summary>
+    public bool SetBreaks => State.Prefs.SetBreaks;
+
+    public void SetSetBreaks(bool on)
+    {
+        if (on == SetBreaks) return;
+
+        State = State with { Prefs = State.Prefs with { SetBreaks = on } };
+        QueueSave();
+        Changed?.Invoke();
+    }
+
     /// <summary>Whether Wonder Pick still shows the paragraph explaining what it decides.</summary>
     public bool ShowWonderIntro => State.Prefs.ShowWonderIntro;
 

@@ -51,6 +51,9 @@ builder.Services.AddScoped<PaletteSwitch>();
 // anywhere.
 builder.Services.AddScoped<GridFocus>();
 
+// The collection's filters, kept across a visit to card detail.
+builder.Services.AddScoped<CollectionFilters>();
+
 // Screenshot import. Both are lazy inside — the fingerprint table is not fetched, and the
 // JavaScript module is not imported, until someone actually picks an image — so registering them
 // here costs a page that never opens the feature nothing.

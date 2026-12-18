@@ -353,7 +353,7 @@ arrived bare. So the wrappers defeat the muting for anything that passes through
 
 The report names the things that turned out to matter: the browser and whether it is a wrapper that
 injects scripts, how many of the app's own callbacks have thrown, where the HTML parser had got to,
-the import map, the secure context, and **its own version** (`diag/6`, on the `Page:` line) — a
+the import map, the secure context, and **its own version** (`diag/7`, on the `Page:` line) — a
 phone reading a cached copy produces an old report that looks like a current one, and two readings
 from different versions of the file were compared before that stamp existed.
 
@@ -366,6 +366,12 @@ count and the last full report are shown as the row above it. `window.diagMuted(
 demand. Verified: three muted errors produced no box at all, and a real throw afterwards opened it
 with `3 muted errors before this, from the browser rather than from this page` and the report
 attached.
+
+**The panel is now off for visitors.** That filter missed Safari on iPad: card data is fetched from
+`gist.githubusercontent.com` and `data.jsdelivr.com`, so "no cross-origin subresource" never held
+and the panel opened on every load. Rather than tune the filter again, the panel shows only on a
+device that has opened the app once with `?diag` (`?diag=0` turns it back off). Errors are still
+caught and counted while it is off; a failed save still shows, because that one is the user's.
 
 Two bugs in the error surface were found on the way, both of which had been hiding evidence:
 

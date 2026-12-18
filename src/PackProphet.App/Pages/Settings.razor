@@ -4,6 +4,7 @@
 @inject AppSession Session
 @inject LocalStorageStateStore Store
 @inject SyncService Sync
+@inject BrowserStore Browser
 
 <PageTitle>Settings · PackProphet</PageTitle>
 
@@ -461,6 +462,11 @@
                 ? $"Really erase {(Session.MultipleProfiles ? Session.Profile.Name : "everything")}?"
                 : Session.MultipleProfiles ? $"Erase {Session.Profile.Name}" : "Erase Collection")
         </button>
+        <button class="btn btn-sm btn-outline-danger" @onclick="ConfirmWipe" aria-live="polite">
+            @(_confirmingWipe
+                ? Sync.Paired ? "Really erase? The synced copy stays." : "Really erase all data and settings?"
+                : "Erase All Data")
+        </button>
     </div>
 
     @if (_message is not null)
@@ -840,6 +846,15 @@
         {
             _message = "File too large to read.";
         }
+    }
+
+    private bool _confirmingWipe;
+
+    /// Every collection, every setting and the sync pairing on this device; the page reloads.
+    private async Task ConfirmWipe()
+    {
+        if (!_confirmingWipe) { _confirmingWipe = true; return; }
+        await Browser.WipeAllAsync();
     }
 
     private void ConfirmReset()

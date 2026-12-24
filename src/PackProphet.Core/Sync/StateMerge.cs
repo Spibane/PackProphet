@@ -3,6 +3,7 @@ namespace PackProphet.Sync;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using PackProphet.Engine;
 using PackProphet.State;
 
 /// <summary>
@@ -449,37 +450,52 @@ public static class StateMerge
                            conflicts, "The default rarity plan", where,
                            unset: TargetSettings.Default.DefaultPlan);
 
+        // A set's foil count is part of its plan, so the two are compared and taken as one value.
         var bySet = new Dictionary<string, Dictionary<int, int>>(local.PlanBySet);
-        foreach (var (set, theirs) in remote.PlanBySet)
+        var foils = new Dictionary<string, int>(local.FoilsBySet);
+        foreach (var set in remote.PlanBySet.Keys)
         {
-            if (!local.PlanBySet.TryGetValue(set, out var mine)) { bySet[set] = theirs; continue; }
-            if (SameMap(mine, theirs)) continue;
+            if (!local.HasOverride(set)) { TakeTheirs(set); continue; }
 
-            var was = ancestor is not null && ancestor.PlanBySet.TryGetValue(set, out var w) ? w : null;
+            var (mine, theirs) = (local.PlanFor(set), remote.PlanFor(set));
+            if (SamePlan(mine, theirs)) continue;
+
+            var was = ancestor?.HasOverride(set) == true ? ancestor.PlanFor(set) : null;
             // No ancestor: the two have never agreed on this set, so there is no way to tell
             // who changed it, and the device the user is holding wins.
-            if (was is null || !SameMap(theirs, was) && !SameMap(mine, was))
+            if (was is null || !SamePlan(theirs, was) && !SamePlan(mine, was))
             {
                 conflicts.Add($"The plan for {set} in {where} differs between devices; kept this " +
                               "device's.");
                 continue;
             }
 
-            if (SameMap(mine, was)) bySet[set] = theirs;     // only they changed it
+            if (SamePlan(mine, was)) TakeTheirs(set);     // only they changed it
         }
 
         // Overrides the remote removed, that this device left alone.
         if (ancestor is not null)
         {
-            foreach (var (set, was) in ancestor.PlanBySet)
+            foreach (var set in ancestor.PlanBySet.Keys)
             {
-                if (remote.PlanBySet.ContainsKey(set)) continue;
-                if (!local.PlanBySet.TryGetValue(set, out var mine) || !SameMap(mine, was)) continue;
+                if (remote.HasOverride(set)) continue;
+                if (!local.HasOverride(set) || !SamePlan(local.PlanFor(set), ancestor.PlanFor(set))) continue;
                 bySet.Remove(set);
+                foils.Remove(set);
             }
         }
 
-        return local with { DefaultPlan = plan, PlanBySet = bySet };
+        return local with { DefaultPlan = plan, PlanBySet = bySet, FoilsBySet = foils };
+
+        void TakeTheirs(string set)
+        {
+            bySet[set] = remote.PlanBySet[set];
+            if (remote.FoilsBySet.TryGetValue(set, out var copies)) foils[set] = copies;
+            else foils.Remove(set);
+        }
+
+        static bool SamePlan(RarityPlan a, RarityPlan b) =>
+            a.Foils == b.Foils && SameMap(new Dictionary<int, int>(a.CopiesByTier), new Dictionary<int, int>(b.CopiesByTier));
     }
 
     /// <summary>

@@ -81,6 +81,106 @@ public class PacksPageTests : AppHost
     }
 
     [Fact]
+    public async Task A_sets_own_parallel_foil_count_and_the_default_do_not_move_each_other()
+    {
+        // The count was one global preference, so tapping the chip on A4b's own plan changed the
+        // default plan with it, and the other way round.
+        var page = await PageAsync();
+        var target = page.FindAll("select[aria-label='Target'] option")
+            .Select(o => o.GetAttribute("value")!).First(v => v.EndsWith("A4b"));
+
+        void TapFoils() => page.FindAll(".rarity-chip").First(b => b.TextContent.Contains("Parallel Foils")).Click();
+        int WantedInA4b() => Session.TargetProgress(["A4b"]).Wanted;
+
+        page.Find("select[aria-label='Target']").Change(target);
+        page.WaitForAssertion(() => Assert.Contains("Give A4b Its Own", Flat(page.Find(".plan-scope").TextContent)));
+        page.FindAll(".plan-scope button").First(b => b.TextContent.Contains("Its Own")).Click();
+        page.WaitForAssertion(() => Assert.Contains("A4b only", Flat(page.Find(".plan-scope").TextContent)));
+
+        // One of each to two, to none.
+        var withFoils = WantedInA4b();
+        TapFoils();
+        page.WaitForAssertion(() => Assert.Contains("Foils×2", Flat(page.Find(".subtitle").TextContent)));
+        TapFoils();
+        page.WaitForAssertion(() => Assert.DoesNotContain("Foils", page.Find(".subtitle").TextContent));
+        var without = WantedInA4b();
+        Assert.True(without < withFoils, $"A4b should have dropped its foils: {without} vs {withFoils}");
+        Assert.Equal(1, Session.FoilCopies);
+
+        page.Find("select[aria-label='Target']").Change("everything");
+        page.WaitForAssertion(() => Assert.Contains("Foils", page.Find(".subtitle").TextContent));
+        TapFoils();
+        page.WaitForAssertion(() => Assert.Equal(2, Session.FoilCopies));
+        Assert.Equal(without, WantedInA4b());
+
+        // Handed back, the set follows the default again.
+        Session.ClearPlanOverride("A4b");
+        Assert.Equal(withFoils, WantedInA4b());
+    }
+
+    [Fact]
+    public async Task A_series_shares_one_foil_count_and_a_copied_collection_keeps_it()
+    {
+        var page = await PageAsync();
+        var series = Session.SetsInSeries("A");
+        Assert.Contains("A4b", series);
+
+        // Every set on its own plan, but one of them, with no foils to count, saved earlier at a
+        // different default. The series still reads as one plan.
+        Session.SetPlan(Session.Plan(), series);
+        Session.SetFoilCopies(0, series);
+        Session.SetFoilCopies(2, [series.First(s => !Session.FoilSets.Contains(s))]);
+
+        page.Find("select[aria-label='Target']").Change("series:A");
+        page.WaitForAssertion(() => Assert.Contains("Series A only", Flat(page.Find(".plan-scope").TextContent)));
+        Assert.Equal("false", page.FindAll(".rarity-chip")
+            .First(b => b.TextContent.Contains("Parallel Foils")).GetAttribute("aria-pressed"));
+
+        // A set that joins later takes the series' count, not the default's.
+        Session.ClearPlanOverrides([series[0]]);
+        page.WaitForAssertion(() => Assert.Contains("Its Own", page.Find(".plan-scope").TextContent));
+        page.FindAll(".plan-scope button").First(b => b.TextContent.Contains("Its Own")).Click();
+        page.WaitForAssertion(() => Assert.All(series, set => Assert.Equal(0, Session.FoilCopiesFor(set))));
+
+        var alt = Session.CreateProfile("Alt");
+        Assert.Equal(0, Session.State.Profiles.First(p => p.Id == alt).Targets.PlanFor("A4b").Foils);
+        Assert.Equal(1, Session.FoilCopies);
+    }
+
+    [Fact]
+    public async Task A_sets_foils_count_everywhere_when_the_default_wants_none()
+    {
+        await PageAsync();
+        foreach (var pack in Session.LimitedPacks) Session.SetLimitedPackAvailable(pack, true);
+        Session.SetFoilCopies(0);
+        Assert.DoesNotContain("Parallel Foils", RenderComponent<Trades>().Markup);
+        Assert.DoesNotContain("Parallel Foils", RenderComponent<TradeBoard>().Markup);
+
+        Session.SetPlan(Session.Plan(), "A4b");
+        var withoutFoils = OneDiamondPrice();
+        Session.SetFoilCopies(1, ["A4b"]);
+
+        Assert.NotEqual(withoutFoils, OneDiamondPrice());
+        Assert.Contains("Parallel Foils", RenderComponent<Trades>().Markup);
+        Assert.Contains("Parallel Foils", RenderComponent<TradeBoard>().Markup);
+
+        // Adding a collection does not switch to it, so the copy is read by its id.
+        var copy = Session.DuplicateProfile(Session.Profile.Id);
+        Assert.Equal(1, Session.State.Profiles.First(p => p.Id == copy).Targets.PlanFor("A4b").Foils);
+
+        string OneDiamondPrice()
+        {
+            var page = RenderComponent<Packs>();
+            page.WaitForState(() => page.FindAll("tr.pack-row-click").Count > 0, TimeSpan.FromSeconds(10));
+            page.Find("select[aria-label='Target']").Change("A4b");
+            page.WaitForAssertion(() => Assert.Contains("A4b only", page.Find(".subtitle").TextContent));
+            page.Find("#tool-tab-advisor").Click();
+            page.WaitForState(() => page.FindAll("#packs-tool tbody tr").Count > 0, TimeSpan.FromSeconds(10));
+            return Flat(page.Find("#packs-tool tbody tr").TextContent);
+        }
+    }
+
+    [Fact]
     public async Task The_page_stacks_no_bar_of_its_own_beyond_the_page_bar()
     {
         // It had two: a header, and a tools bar carrying the scope picker with the rarity plan and

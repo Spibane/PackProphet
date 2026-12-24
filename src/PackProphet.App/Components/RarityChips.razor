@@ -31,13 +31,13 @@
     @* Cycles like a rarity chip but carries its own count rather than inheriting a rung's: a
        parallel foil is a separate printing, so wanting two of every diamond says nothing about how
        many foils you want. *@
-    <button class="rarity-chip @(Session.FoilCopies > 0 ? "on" : "")"
-            aria-pressed="@Aria.Flag(Session.FoilCopies > 0)"
+    <button class="rarity-chip @(Foils > 0 ? "on" : "")"
+            aria-pressed="@Aria.Flag(Foils > 0)"
             @onclick="() => OnCycleFoils.InvokeAsync()">
         @* A mark of its own, like every rung has. The word alone was the only chip in the row
            with nothing to scan for, and it is the longest label of the eleven. *@
         <span class="glyphs foil">@RarityLadder.FoilMark</span>
-        Parallel Foils@(Session.FoilCopies > 1 ? $" x{Session.FoilCopies}" : "")
+        Parallel Foils@(Foils > 1 ? $" x{Foils}" : "")
     </button>
 }
 
@@ -62,6 +62,9 @@
     [Parameter] public EventCallback<int> OnCycle { get; set; }
 
     [Parameter] public bool ShowFoils { get; set; }
+
+    /// <summary>Copies wanted of each parallel foil, in the plan being edited.</summary>
+    [Parameter] public int Foils { get; set; }
 
     [Parameter] public EventCallback OnCycleFoils { get; set; }
 

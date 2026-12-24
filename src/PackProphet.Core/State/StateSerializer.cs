@@ -96,7 +96,7 @@ public static class StateSerializer
                 while (!seen.Add(id)) id += "x";
             }
 
-            profiles.Add(Normalise(profile, id));
+            profiles.Add(Normalise(profile, id, state.Prefs?.FoilCopies ?? new Prefs().FoilCopies));
         }
 
         var active = profiles.Any(p => p.Id == state.ActiveProfileId)
@@ -111,7 +111,7 @@ public static class StateSerializer
         };
     }
 
-    private static Profile Normalise(Profile p, string id) => p with
+    private static Profile Normalise(Profile p, string id, int defaultFoils) => p with
     {
         Id = id,
         Name = string.IsNullOrWhiteSpace(p.Name) ? "My Collection" : p.Name,
@@ -128,7 +128,14 @@ public static class StateSerializer
         // untouched and every plan lookup on it throws.
         Targets = p.Targets is null || p.Targets.DefaultPlan is null || p.Targets.PlanBySet is null
             ? TargetSettings.Default
-            : p.Targets,
+            : p.Targets with
+            {
+                // A plan saved before sets had their own foil count was using the default one, so
+                // it keeps that figure rather than moving the next time the default does.
+                FoilsBySet = p.Targets.PlanBySet.Keys.ToDictionary(set => set, set =>
+                    Math.Max(0, p.Targets.FoilsBySet?.TryGetValue(set, out var foils) == true
+                        ? foils : defaultFoils))
+            },
 
         // Card identities and energies are clamped, not merely null-guarded. DeckCodec.Create
         // REFUSES a non-positive identity or more than three energies -- correctly, since neither

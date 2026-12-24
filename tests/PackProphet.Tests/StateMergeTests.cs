@@ -605,6 +605,36 @@ public class StateMergeTests
     }
 
     [Fact]
+    public void A_sets_foil_count_merges_as_part_of_its_plan()
+    {
+        AppState Foils(int? copies)
+        {
+            var state = AppState.Fresh();
+            state.Profiles[0] = state.Profiles[0] with
+            {
+                Targets = copies is not { } n ? TargetSettings.Default : TargetSettings.Default with
+                {
+                    PlanBySet = new() { ["A4b"] = new() { [0] = 1 } },
+                    FoilsBySet = new() { ["A4b"] = n }
+                }
+            };
+            return state;
+        }
+
+        int? Merged(int? local, int? remote, int? ancestor) =>
+            StateMerge.Merge(Foils(local), Foils(remote), Foils(ancestor)).State
+                .Active.Targets.PlanFor("A4b").Foils;
+
+        Assert.Equal(0, Merged(local: 1, remote: 0, ancestor: 1));      // only they changed it
+        Assert.Equal(0, Merged(local: 0, remote: 1, ancestor: 1));      // only this device did
+        Assert.Equal(2, Merged(local: null, remote: 2, ancestor: null)); // a plan they added
+        Assert.Null(Merged(local: 1, remote: null, ancestor: 1));       // a plan they dropped
+        Assert.Equal(0, Merged(local: 0, remote: null, ancestor: 1));   // dropped there, edited here
+
+        Assert.False(StateMerge.Merge(Foils(0), Foils(2), Foils(1)).Report.Clean);
+    }
+
+    [Fact]
     public void Joining_a_blank_device_to_an_established_one_keeps_the_established_settings()
     {
         // The bug behind an empty conflict box on a first pair. With no ancestor, every field that

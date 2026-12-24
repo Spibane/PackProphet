@@ -25,7 +25,7 @@ else
             @if (!IsChaseScope)
             {
                 <span class="seg">
-                    <PlanSummary Plan="Draft" Foils="@(ScopeHasFoils ? Session.FoilCopies : 0)" />
+                    <PlanSummary Plan="Draft" Foils="@(ScopeHasFoils ? Foils : 0)" />
                     @if (PlanSets.Length > 0)
                     {
                         <text>, </text><span>@OwnPlanName only</span>
@@ -87,7 +87,7 @@ else
             <span class="ttl">Copies Wanted</span>
             <span class="rarity-chips">
                 <RarityChips Plan="Draft" OnCycle="CycleTier"
-                             ShowFoils="ScopeHasFoils" OnCycleFoils="CycleFoils" />
+                             ShowFoils="ScopeHasFoils" Foils="Foils" OnCycleFoils="CycleFoils" />
             </span>
 
             @* Which plan the chips are editing, and how to reach the other one. This used to be
@@ -991,15 +991,30 @@ else
     /// </summary>
     private string[] PlanSets =>
         OwnPlanSets is { Length: > 0 } sets && sets.All(Session.HasPlanOverride)
-        && sets.Select(s => Shape(Session.Plan(s))).Distinct().Count() == 1
+        && SharePlan(sets)
             ? sets
             : [];
+
+    /// <summary>
+    /// Whether these sets all want the same copies. Foil counts are compared only where there are
+    /// foils: a set without any still stores a count, and nothing on screen shows it.
+    /// </summary>
+    private bool SharePlan(IReadOnlyCollection<string> sets) =>
+        sets.Select(s => Shape(Session.Plan(s))).Distinct().Count() == 1
+        && sets.Where(Session.FoilSets.Contains).Select(Session.FoilCopiesFor).Distinct().Count() <= 1;
 
     private static string Shape(RarityPlan plan) =>
         string.Join('.', plan.CopiesByTier.Where(kv => kv.Value > 0).OrderBy(kv => kv.Key)
                                           .Select(kv => $"{kv.Key}:{kv.Value}"));
 
     private RarityPlan Plan => PlanSets is [var first, ..] ? Session.Plan(first) : Session.Plan();
+
+    /// <summary>Copies of each parallel foil in the plan the chips are editing.</summary>
+    private int Foils => FoilsOf(PlanSets);
+
+    /// <summary>The count these sets share, or the default when none of them has foils.</summary>
+    private int FoilsOf(IEnumerable<string> sets) =>
+        sets.FirstOrDefault(Session.FoilSets.Contains) is { } set ? Session.FoilCopiesFor(set) : Session.FoilCopies;
 
     /// <summary>
     /// The chips edit a local draft, not the saved plan. Re-ranking on every tap made
@@ -1066,7 +1081,7 @@ else
         // Borrowed rates change every number, so they belong in the signature — otherwise
         // arriving back on the page after assuming a set's rates would show the old ranking.
         $"{string.Join(',', Session.AssumedRates.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}<{kv.Value}"))}|" +
-        $"foils:{Session.FoilCopies}";
+        $"foils:{Foils}";
 
     /// <summary>Opens a tab, or folds the box when the tab tapped is the one already open.</summary>
     private Task SelectTool(Tool tool)
@@ -1109,7 +1124,7 @@ else
     /// </summary>
     private string Signature() =>
         $"{Scope}|{string.Join(',', Session.UnavailablePacks)}|{Session.CollectionRevision}|" +
-        $"foils:{Session.FoilCopies}|" +
+        $"foils:{Foils}|" +
         $"{string.Join(',', Session.AssumedRates.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}<{kv.Value}"))}";
 
     private async Task OpenBatch()
@@ -1479,7 +1494,8 @@ else
                 // Session.TargetForSet applies the foil choice; building the target here has to
                 // as well, or the advisor would price a rarity over cards the ranking ignores.
                 var parts = sets.Select(s => (ICompletionTarget)new RarityLadderTarget(
-                    s, RarityPlan.Uniform([rung.Index], copies), Session.FoilRule)).ToArray();
+                    s, RarityPlan.Uniform([rung.Index], copies) with { Foils = Session.Plan(s).Foils },
+                    Session.FoilRule)).ToArray();
                 return Session.Ranker!.BestCasePacksToFinish(
                     new CompositeTarget(parts), Session.Owned, Session.UnavailablePacks);
             }
@@ -1750,12 +1766,13 @@ else
     /// </summary>
     private Task CycleFoils()
     {
-        var next = Session.NextFoilCopies;
+        var next = AppSession.NextFoilCopies(Foils);
         var label = next == 0 ? "Excluding parallel foils\u2026" : $"Counting {next} of each parallel foil\u2026";
 
         return Busy.RunAsync(label, () =>
         {
-            Session.SetFoilCopies(next);
+            if (PlanSets is { Length: > 0 } sets) Session.SetFoilCopies(next, sets);
+            else Session.SetFoilCopies(next);
             _advisor = [];
             _batches = [];
             Recompute();
@@ -1769,14 +1786,15 @@ else
         // A set that joined the series after it was given its own plan has none, which puts the
         // series back on the default. Giving it its own again carries the plan the rest of the
         // series already shares, rather than overwriting all of them with the default.
-        var held = sets.Where(Session.HasPlanOverride).Select(s => Session.Plan(s)).ToArray();
-        var seed = held.Length > 0 && held.Select(Shape).Distinct().Count() == 1
-            ? held[0]
-            : Session.Plan();
+        var held = sets.Where(Session.HasPlanOverride).ToArray();
+        var shared = held.Length > 0 && SharePlan(held);
+        var seed = shared ? Session.Plan(held[0]) : Session.Plan();
+        var foils = FoilsOf(shared ? held : []);
         return Busy.RunAsync($"Giving {OwnPlanName} its own plan\u2026", () =>
         {
             _draft = null;
             Session.SetPlan(seed, sets);
+            Session.SetFoilCopies(foils, sets);
             _advisor = [];
             Recompute();
         });

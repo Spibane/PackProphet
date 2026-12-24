@@ -1062,9 +1062,9 @@ else
     {
         var plans = TargetSets.Select(set =>
             set + ":" + string.Join('.', Session.Plan(set).CopiesByTier
-                .OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}")));
+                .OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}")) + $"/foil{Session.FoilCopiesFor(set)}");
 
-        return string.Join('|', plans) + $"|foil{Session.FoilCopies}";
+        return string.Join('|', plans);
     }
 
     private IReadOnlyList<PocketCard> Build()

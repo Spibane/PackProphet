@@ -1497,8 +1497,17 @@ public sealed class AppSession : IAsyncDisposable
     public FoilPolicy? FoilRule =>
         Odds is null ? null : new FoilPolicy(Odds.FoilOwnershipKeys, FoilCopies);
 
-    /// <summary>Copies wanted of each parallel foil. Zero means they are not collected.</summary>
+    /// <summary>
+    /// Copies wanted of each parallel foil by default. Zero means they are not collected. A set
+    /// with its own plan has its own count: see <see cref="FoilCopiesFor"/>.
+    /// </summary>
     public int FoilCopies => Math.Clamp(State.Prefs.FoilCopies, 0, MaxFoilCopies);
+
+    /// <summary>Copies of each parallel foil one set asks for, from its own plan or the default.</summary>
+    public int FoilCopiesFor(string set) => Plan(set).Foils ?? FoilCopies;
+
+    /// <summary>Whether any set's plan asks for its foils, so a foil filter has something to act on.</summary>
+    public bool CollectsFoils => FoilSets.Any(set => FoilCopiesFor(set) > 0);
 
     /// <summary>
     /// Two, matching the rarity chips: beyond two copies of a printing is spare stock rather
@@ -1514,10 +1523,10 @@ public sealed class AppSession : IAsyncDisposable
     /// while it re-ranks — needs the answer up front, and computing it there is how this rule came
     /// to be written out in three places that could disagree.
     /// </summary>
-    public int NextFoilCopies => FoilCopies >= MaxFoilCopies ? 0 : FoilCopies + 1;
+    public static int NextFoilCopies(int copies) => copies >= MaxFoilCopies ? 0 : copies + 1;
 
     /// <summary>none → 1 → 2 → none, exactly as a rarity chip cycles.</summary>
-    public void CycleFoilCopies() => SetFoilCopies(NextFoilCopies);
+    public void CycleFoilCopies() => SetFoilCopies(NextFoilCopies(FoilCopies));
 
     /// <summary>Sets that have foils at all, so the choice is only offered where it applies.</summary>
     public IReadOnlyList<string> FoilSets =>
@@ -1531,6 +1540,19 @@ public sealed class AppSession : IAsyncDisposable
         State = State with { Prefs = State.Prefs with { FoilCopies = next } };
         QueueSave();
         Changed?.Invoke();
+    }
+
+    /// <summary>The foil count of sets with their own plan, leaving the default as it is.</summary>
+    public void SetFoilCopies(int copies, IReadOnlyCollection<string> sets)
+    {
+        var next = Math.Clamp(copies, 0, MaxFoilCopies);
+
+        Mutate(p =>
+        {
+            var foils = new Dictionary<string, int>(p.Targets.FoilsBySet);
+            foreach (var set in sets.Where(p.Targets.HasOverride)) foils[set] = next;
+            return p with { Targets = p.Targets with { FoilsBySet = foils } };
+        }, undoable: false);
     }
 
     /// <summary>The active completion plan for one set, from the user's settings.</summary>
@@ -1598,30 +1620,23 @@ public sealed class AppSession : IAsyncDisposable
     /// </param>
     public void SetPlan(RarityPlan plan, string? set = null)
     {
+        if (set is not null) { SetPlan(plan, [set]); return; }
         if (plan.IsEmpty) return;
 
         var map = plan.CopiesByTier.Where(kv => kv.Value > 0)
                       .OrderBy(kv => kv.Key)
                       .ToDictionary(kv => kv.Key, kv => kv.Value);
 
-        Mutate(p => set is null
-            ? p with { Targets = p.Targets with { DefaultPlan = map } }
-            : p with
-            {
-                Targets = p.Targets with
-                {
-                    PlanBySet = new Dictionary<string, Dictionary<int, int>>(p.Targets.PlanBySet)
-                    {
-                        [set] = map
-                    }
-                }
-            }, undoable: false);
+        Mutate(p => p with { Targets = p.Targets with { DefaultPlan = map } }, undoable: false);
     }
 
     /// <summary>
     /// One plan for several sets at once: a series given its own target is every set in it given
     /// the same one. One edit rather than a SetPlan per set, so a save cannot land between them
     /// and leave a series half on its own plan.
+    ///
+    /// Sets the rungs only. A set new to its own plan starts from the default foil count, and one
+    /// that has a count keeps it.
     /// </summary>
     public void SetPlan(RarityPlan plan, IReadOnlyCollection<string> sets)
     {
@@ -1634,8 +1649,13 @@ public sealed class AppSession : IAsyncDisposable
         Mutate(p =>
         {
             var bySet = new Dictionary<string, Dictionary<int, int>>(p.Targets.PlanBySet);
-            foreach (var set in sets) bySet[set] = new Dictionary<int, int>(map);
-            return p with { Targets = p.Targets with { PlanBySet = bySet } };
+            var foils = new Dictionary<string, int>(p.Targets.FoilsBySet);
+            foreach (var set in sets)
+            {
+                bySet[set] = new Dictionary<int, int>(map);
+                foils.TryAdd(set, FoilCopies);
+            }
+            return p with { Targets = p.Targets with { PlanBySet = bySet, FoilsBySet = foils } };
         }, undoable: false);
     }
 
@@ -1649,25 +1669,15 @@ public sealed class AppSession : IAsyncDisposable
             Targets = p.Targets with
             {
                 PlanBySet = p.Targets.PlanBySet.Where(kv => !sets.Contains(kv.Key))
-                             .ToDictionary(kv => kv.Key, kv => kv.Value)
+                             .ToDictionary(kv => kv.Key, kv => kv.Value),
+                FoilsBySet = p.Targets.FoilsBySet.Where(kv => !sets.Contains(kv.Key))
+                              .ToDictionary(kv => kv.Key, kv => kv.Value)
             }
         }, undoable: false);
     }
 
     /// <summary>Hand a set back to the default plan.</summary>
-    public void ClearPlanOverride(string set)
-    {
-        if (!HasPlanOverride(set)) return;
-
-        Mutate(p => p with
-        {
-            Targets = p.Targets with
-            {
-                PlanBySet = p.Targets.PlanBySet.Where(kv => kv.Key != set)
-                             .ToDictionary(kv => kv.Key, kv => kv.Value)
-            }
-        }, undoable: false);
-    }
+    public void ClearPlanOverride(string set) => ClearPlanOverrides([set]);
 
     /// <summary>
     /// Every set with openable packs, as one combined target. Promo sets are excluded: their
@@ -2010,6 +2020,9 @@ public sealed class AppSession : IAsyncDisposable
                     new Dictionary<int, int>(Profile.Targets.DefaultPlan),
                     Profile.Targets.PlanBySet.ToDictionary(
                         kv => kv.Key, kv => new Dictionary<int, int>(kv.Value)))
+                {
+                    FoilsBySet = new Dictionary<string, int>(Profile.Targets.FoilsBySet)
+                }
             };
         }
 
@@ -2073,6 +2086,9 @@ public sealed class AppSession : IAsyncDisposable
                 new Dictionary<int, int>(source.Targets.DefaultPlan),
                 source.Targets.PlanBySet.ToDictionary(
                     kv => kv.Key, kv => new Dictionary<int, int>(kv.Value)))
+            {
+                FoilsBySet = new Dictionary<string, int>(source.Targets.FoilsBySet)
+            }
         };
 
         AddProfile(copy);

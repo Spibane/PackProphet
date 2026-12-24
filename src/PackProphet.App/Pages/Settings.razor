@@ -117,8 +117,21 @@
     {
         <div class="rarity-chips mb-2">
             <RarityChips Plan="Session.Plan()" OnCycle="CyclePlan"
-                         ShowFoils="Session.FoilSets.Count > 0" OnCycleFoils="Session.CycleFoilCopies" />
+                         ShowFoils="Session.FoilSets.Count > 0" Foils="Session.FoilCopies"
+                         OnCycleFoils="Session.CycleFoilCopies" />
         </div>
+
+        @* Here rather than on Which Pack: events hand these packs out, so that page never ranks
+           them and has no scope to give them a plan from. *@
+        @if (SpecialSets is [var special, ..])
+        {
+            <p class="small text-body-secondary mb-1">
+                <strong>@SetCatalog.SeriesLabel(SetCatalog.SpecialSeries)</strong> follow the default until you change them here.
+            </p>
+            <div class="rarity-chips special-plan mb-2">
+                <RarityChips Plan="Session.Plan(special)" OnCycle="CycleSpecialPlan" />
+            </div>
+        }
 
         @* Overrides are made on the Packs page, one set at a time, and were previously findable
            only by navigating back to that same set. A list of what is currently overridden is the
@@ -133,7 +146,7 @@
                 {
                     <span class="avail-chip on">
                         <span class="ttl">@set</span>
-                        <span class="small"><PlanSummary Plan="Session.Profile.Targets.PlanFor(set)" /></span>
+                        <span class="small"><PlanSummary Plan="Session.Plan(set)" Foils="@(Session.FoilSets.Contains(set) ? Session.FoilCopiesFor(set) : 0)" /></span>
                         <button class="chip-link" @onclick="() => ClearOverride(set)">Use Default</button>
                     </span>
                 }
@@ -669,6 +682,12 @@
 
         Session.SetPlan(next);
     }
+
+    private IReadOnlyList<string> SpecialSets => Session.Sets.SetsIn(SetCatalog.SpecialSeries);
+
+    // shortcut: a Special set released later follows the default until the next tap here; store a series plan if that matters.
+    private void CycleSpecialPlan(int tier) =>
+        Session.SetPlan(Session.Plan(SpecialSets[0]).Cycle(tier), SpecialSets);
 
     // ---- Collections ----------------------------------------------------------------
 

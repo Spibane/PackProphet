@@ -54,4 +54,26 @@ public class ScopeTests : AppHost
 
         Assert.Equal("everything", Session.NormalizeScope($"chase:{id}"));
     }
+
+    [Fact]
+    public async Task Special_packs_can_be_given_a_target_of_their_own()
+    {
+        // Which Pack never offers them, since events hand them out, so there was nowhere to say
+        // which of their cards are wanted: a diamonds default asked for none of them.
+        await ReadyAsync();
+        var art = Session.Index.Ladder.IndexOf("AR")!.Value;
+        Session.SetPlan(PackProphet.Engine.RarityPlan.Uniform([0]));
+        Assert.Equal(0, Session.TargetProgress(["SP1"]).Wanted);
+
+        var page = RenderComponent<PackProphet.Pages.Settings>();
+        var symbol = Session.Index.Ladder.Rungs.First(r => r.Index == art).Symbol;
+        page.FindAll(".special-plan .rarity-chip").First(b => b.TextContent.Trim() == symbol).Click();
+
+        Assert.True(Session.TargetProgress(["SP1"]).Wanted > 0);
+        Assert.Equal(0, Session.Plan().Copies(art));
+        Assert.Equal(Session.Sets.SetsIn(PackProphet.Data.SetCatalog.SpecialSeries), Session.Profile.Targets.PlanBySet.Keys);
+
+        page.FindAll(".avail-chip").First(c => c.TextContent.Contains("SP1")).QuerySelector("button")!.Click();
+        Assert.Equal(0, Session.TargetProgress(["SP1"]).Wanted);
+    }
 }

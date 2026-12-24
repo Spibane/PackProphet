@@ -625,12 +625,11 @@ else
     private string Signature() =>
         $"{Session.CollectionRevision}|{Session.ProgressOrder}|{Session.ProgressHideComplete}|" +
         $"{Session.ProgressIncludeUnreleased}|{string.Join(',', Session.UnavailablePacks)}|" +
-        $"foils:{Session.FoilCopies}|" +
         $"{string.Join(',', Session.AssumedRates.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}<{kv.Value}"))}|" +
         // Every set's own plan, not just the default: an override changes one panel and nothing
         // else, and keying on the default alone left that panel stale.
         $"{string.Join(',', Session.Index.OpenableSets.OrderBy(s => s, StringComparer.Ordinal)
-            .Select(s => $"{s}:{PlanKey(Session.Plan(s))}"))}";
+            .Select(s => $"{s}:{PlanKey(Session.Plan(s))}/foil{Session.FoilCopiesFor(s)}"))}";
 
     private static string PlanKey(RarityPlan plan) =>
         string.Join('.', plan.CopiesByTier.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}={kv.Value}"));

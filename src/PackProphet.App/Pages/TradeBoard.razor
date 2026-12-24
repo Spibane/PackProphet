@@ -413,7 +413,7 @@ else
     /// Only offered when foils are being collected: with the Parallel Foils chip off they are not
     /// in the target's demands, so nothing here could be a foil.
     /// </summary>
-    private bool ShowFoilFilter => Session.FoilSets.Count > 0 && Session.FoilCopies > 0;
+    private bool ShowFoilFilter => Session.CollectsFoils;
 
     private bool IsFoil(PocketCard card) =>
         Session.Odds?.FoilOwnershipKeys.Contains(card.OwnershipKey) == true;

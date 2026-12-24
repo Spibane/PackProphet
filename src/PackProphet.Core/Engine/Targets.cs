@@ -18,7 +18,10 @@ using PackProphet.Domain;
 /// separate collectible sold only in a limited-time pack.
 /// </summary>
 /// <param name="Keys">Ownership keys that are parallel foils.</param>
-/// <param name="Copies">Copies wanted of each; zero leaves them out of the target entirely.</param>
+/// <param name="Copies">
+/// Copies wanted of each; zero leaves them out of the target entirely. The default, which a plan
+/// with its own <see cref="RarityPlan.Foils"/> overrides.
+/// </param>
 public sealed record FoilPolicy(IReadOnlySet<string> Keys, int Copies)
 {
     public bool Applies => Keys.Count > 0;
@@ -62,7 +65,7 @@ public sealed class RarityLadderTarget : ICompletionTarget
 
         // A parallel foil takes its own count, not its rung's.
         return _foils?.Keys.Contains(card.OwnershipKey) == true
-            ? _foils!.Copies
+            ? _plan.Foils ?? _foils!.Copies
             : _plan.Copies(tier);
     }
 

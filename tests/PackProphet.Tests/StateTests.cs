@@ -304,6 +304,26 @@ public class StateTests
     }
 
     [Fact]
+    public void A_set_plan_keeps_its_own_foil_count_and_an_older_save_pins_the_default()
+    {
+        // A save from before sets had their own count: A4b was collected at the default of the
+        // day, so that is what it keeps. A count for a set with no plan is dropped.
+        const string older = """
+            {"schemaVersion":3,"activeProfileId":"p","prefs":{"foilCopies":2},
+             "profiles":[{"id":"p","name":"Main","targets":{
+               "defaultPlan":{"0":1},"planBySet":{"A4b":{"0":1},"B2":{"0":1}},
+               "foilsBySet":{"B2":0,"A1":1}}}]}
+            """;
+
+        var back = StateSerializer.Deserialize(StateSerializer.Serialize(StateSerializer.Deserialize(older)!));
+
+        Assert.Equal(2, back!.Active.Targets.PlanFor("A4b").Foils);
+        Assert.Equal(0, back.Active.Targets.PlanFor("B2").Foils);
+        Assert.Null(back.Active.Targets.PlanFor("A1").Foils);
+        Assert.Equal(["A4b", "B2"], back.Active.Targets.FoilsBySet.Keys.Order());
+    }
+
+    [Fact]
     public void RoundTrip_KeepsAssumedRateDonors()
     {
         // These change every number the engine produces, so losing them on reload would silently

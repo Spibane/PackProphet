@@ -12,6 +12,12 @@ using PackProphet.Data;
 /// </summary>
 public sealed record RarityPlan(IReadOnlyDictionary<int, int> CopiesByTier)
 {
+    /// <summary>
+    /// Copies wanted of each parallel foil, for a set with its own plan. Null follows the default
+    /// count, which is <see cref="FoilPolicy.Copies"/>.
+    /// </summary>
+    public int? Foils { get; init; }
+
     /// <summary>Copies wanted at a rung; zero when the rarity is not collected.</summary>
     public int Copies(int tierIndex) =>
         CopiesByTier.TryGetValue(tierIndex, out var n) && n > 0 ? n : 0;
@@ -43,7 +49,7 @@ public sealed record RarityPlan(IReadOnlyDictionary<int, int> CopiesByTier)
     {
         var next = new Dictionary<int, int>(CopiesByTier);
         if (copies > 0) next[tierIndex] = copies; else next.Remove(tierIndex);
-        return new RarityPlan(next);
+        return this with { CopiesByTier = next };
     }
 
     /// <summary>

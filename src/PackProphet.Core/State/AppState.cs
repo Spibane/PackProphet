@@ -142,12 +142,20 @@ public sealed record TargetSettings(
     /// promos can only ever be had once, so a default asking for two would never finish.
     /// </summary>
     public RarityPlan PlanFor(string? set = null) =>
-        set is not null && PlanBySet.TryGetValue(set, out var p) ? new(p)
+        set is not null && PlanBySet.TryGetValue(set, out var p)
+            ? new(p) { Foils = FoilsBySet.TryGetValue(set, out var foils) ? foils : null }
         : set is not null && Data.CardIndex.IsPromoRun(set) ? PromoPlan
         : new(DefaultPlan);
 
     // shortcut: rungs 0-15 stand in for "every rung" (the ladder has 11); widen if it ever outgrows them.
     private static readonly RarityPlan PromoPlan = RarityPlan.Uniform(Enumerable.Range(0, 16));
+
+    /// <summary>
+    /// Copies wanted of each parallel foil, for the sets in <see cref="PlanBySet"/>. Part of a
+    /// set's own plan, so it is written, cleared and merged along with it. The default count is
+    /// <see cref="Prefs.FoilCopies"/>.
+    /// </summary>
+    public Dictionary<string, int> FoilsBySet { get; init; } = [];
 
     public bool HasOverride(string set) => PlanBySet.ContainsKey(set);
 
@@ -270,7 +278,8 @@ public sealed record Prefs(string Theme = "auto", int GridColumns = 0, bool Show
 
     /// <summary>
     /// Copies wanted of each parallel foil — the Deluxe sets' second printings of their 1-3
-    /// diamond cards. Zero ignores them; one is the default. One count for every Deluxe set.
+    /// diamond cards. Zero ignores them; one is the default. For every
+    /// Deluxe set without its own plan; one with its own is in <see cref="TargetSettings.FoilsBySet"/>.
     ///
     /// A count rather than a switch, and separate from the rarity plan, because a foil is not the
     /// rarity it shares: it is 139 extra cards in A4b alone, sold only in a limited-time pack. Someone wanting
@@ -535,7 +544,8 @@ public sealed record AppState(
     string ActiveProfileId,
     Prefs Prefs)
 {
-    public const int CurrentSchemaVersion = 5;
+    // 6 added TargetSettings.FoilsBySet: a build without it would drop the counts and sync the loss back.
+    public const int CurrentSchemaVersion = 6;
 
     public static AppState Fresh()
     {

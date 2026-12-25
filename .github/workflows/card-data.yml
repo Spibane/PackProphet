@@ -13,7 +13,8 @@ name: Keep up with the card data
 #   check    Every three hours, and cheaply: one registry request for the current release, one for
 #            the release the live site was built against (the deploy writes it to
 #            card-data-release.txt). Behind means a deploy, which vendors the new set's art. No
-#            commit is involved, so nothing waits on a review.
+#            commit is involved, so nothing waits on a review. Weekly it deploys regardless, so
+#            art copied into the site goes once its source has dropped it.
 #
 #   refresh  When the release has moved past the vendored snapshot, and weekly regardless for art
 #            that has landed since. Refreshes the snapshot, fingerprints what is new, and opens one
@@ -79,8 +80,10 @@ jobs:
       # An unknown live release deploys too. It is what the first run after this workflow lands
       # will see, since no deploy has written the marker yet, and a site that cannot say what it
       # was built from is a site worth rebuilding.
-      - name: Deploy if the site is behind
-        if: steps.versions.outputs.live != steps.versions.outputs.latest
+      - name: Deploy if the site is behind, and weekly
+        if: >-
+          steps.versions.outputs.live != steps.versions.outputs.latest
+          || github.event.schedule == '17 5 * * 1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

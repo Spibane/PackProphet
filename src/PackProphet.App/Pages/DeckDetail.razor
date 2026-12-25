@@ -232,7 +232,7 @@ else
                 <div class="share-row">
                     @* Black on white whatever the theme: the game's scanner needs the standard
                        polarity. *@
-                    <div class="qr">@((MarkupString)_shareSvg)</div>
+                    <div class="qr" role="img" aria-label="Deck share QR code">@((MarkupString)_shareSvg)</div>
                     <div>
                         <p class="small text-body-secondary mb-1">
                             In the game: <em>My Decks &rarr; Build New &rarr; Scan Code</em>.
@@ -241,7 +241,7 @@ else
                            clients rather than the normal route. *@
                         <details>
                             <summary class="small text-body-secondary">Code as Text</summary>
-                            <textarea class="form-control form-control-sm mt-1" rows="3" readonly>@_shareCode</textarea>
+                            <textarea class="form-control form-control-sm mt-1" rows="3" readonly aria-label="Deck share code">@_shareCode</textarea>
                         </details>
                     </div>
                 </div>

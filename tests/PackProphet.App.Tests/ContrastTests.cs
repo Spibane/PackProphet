@@ -492,6 +492,33 @@ public class ContrastTests
     }
 
     /// <summary>
+    /// The same split in the slate skin, where the light form's hardest surface is the rail.
+    /// </summary>
+    [Theory]
+    [InlineData("[data-bs-theme=\"light\"]", "#e7ebf0")]
+    [InlineData("[data-bs-theme=\"dark\"]", "#2b3035")]
+    public void The_slate_accent_as_ink_clears_the_contrast_floor(string selector, string surface)
+    {
+        var ratio = Contrast(Parse(Declared(Css(), selector, "--pp-accent-ink")), Parse(surface));
+        Assert.True(ratio >= Aa, $"--pp-accent-ink is {ratio:0.00}:1 on {surface}, under the {Aa}:1 floor");
+    }
+
+    /// <summary>
+    /// Opacity on a row fades its text and its buttons below what every token here promises, and no
+    /// token check can see it.
+    /// </summary>
+    [Theory]
+    [InlineData(".pack-row-muted td")]
+    [InlineData(".trade-blocked td")]
+    public void A_dimmed_row_recedes_by_colour_rather_than_opacity(string selector)
+    {
+        var bodies = Rules(Css()).Where(r => r.Selectors.Contains(selector)).Select(r => r.Body).ToArray();
+
+        Assert.NotEmpty(bodies);
+        Assert.DoesNotContain(bodies, b => b.Contains("opacity"));
+    }
+
+    /// <summary>
     /// A filled destructive button has to be tellable apart from a filled primary one.
     ///
     /// This skin has ONE accent, so both are red and the separation is luminance rather than hue —

@@ -83,7 +83,7 @@
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
+        <svg class="loading-progress" aria-hidden="true">
             <circle r="40%" cx="50%" cy="50%" />
             <circle r="40%" cx="50%" cy="50%" />
         </svg>
@@ -93,7 +93,7 @@
     <div id="blazor-error-ui">
         An unhandled error has occurred. The details are in the red panel at the bottom.
         <a href="." class="reload">Reload</a>
-        <span class="dismiss">🗙</span>
+        <button type="button" class="dismiss" aria-label="Dismiss">🗙</button>
     </div>
     <script src="js/diag.js"></script>
     <script src="js/tooltip.js"></script>

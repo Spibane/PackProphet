@@ -1,0 +1,80 @@
+@page "/cookies"
+
+<PageTitle>Cookie Policy · PackProphet</PageTitle>
+
+<div class="page-head">
+    <BackLink To="settings" Label="Settings" />
+    <h1 class="title">Cookie Policy</h1>
+</div>
+
+@* The table lists every key the app writes. A new key is a new row. *@
+<PageShell Measure="PageShell.Width.Text" Class="sections">
+    <p>Last updated 24 December 2026.</p>
+    <p>
+        PackProphet sets no cookies of its own and uses none for advertising or analytics. It keeps
+        your data in your browser's local storage, which works in a similar way.
+    </p>
+
+    <h2>What PackProphet Stores</h2>
+    <DataTable Label="What PackProphet stores in your browser">
+        <thead>
+            <tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">When</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="text-break"><code>packprophet.state.v1</code></td>
+                <td>Your collections, decks, lists, logs and settings.</td>
+                <td>Always</td>
+            </tr>
+            <tr>
+                <td class="text-break"><code>packprophet.state.unreadable</code></td>
+                <td>A copy of saved data that could not be read, so it is not lost.</td>
+                <td>Only if that happens</td>
+            </tr>
+            <tr>
+                <td class="text-break"><code>packprophet.rail.hidden</code></td>
+                <td>Whether you folded the side panel away.</td>
+                <td>Once you use the button</td>
+            </tr>
+            <tr>
+                <td class="text-break"><code>packprophet.sync.code</code>, <code>.base</code>, <code>.version</code>, <code>.device</code></td>
+                <td>Your pairing code, the last synced copy, its version, and a random device ID.</td>
+                <td>While sync is on</td>
+            </tr>
+            <tr>
+                <td class="text-break"><code>packprophet.diag</code></td>
+                <td>Shows error details on screen.</td>
+                <td>Only if you open a troubleshooting link</td>
+            </tr>
+            <tr>
+                <td>Offline cache</td>
+                <td>The site's own files, so it opens without a connection.</td>
+                <td>Always</td>
+            </tr>
+        </tbody>
+    </DataTable>
+    <p>These stay until you remove them.</p>
+
+    <h2>Cookies From Other Services</h2>
+    <p>
+        Some card images come from Limitless TCG's image host. Its provider, Cloudflare, sets
+        <code>__cf_bm</code>, a security cookie that tells people from bots and lasts 30 minutes.
+        Cloudflare may also set a security cookie on this site if it needs to check a visit.
+    </p>
+
+    <h2>Why There Is No Cookie Banner</h2>
+    <p>
+        Everything above is there to run the site, keep it secure, or remember something you chose.
+        If that changes, optional storage will stay off until you agree to it.
+    </p>
+
+    <h2>Your Choices</h2>
+    <ul>
+        <li>Erase All Data in <a href="settings">Settings</a> clears local storage.</li>
+        <li>Clearing site data in your browser also removes the offline cache.</li>
+        <li>Blocking third-party cookies does not stop the site working.</li>
+    </ul>
+    <p>
+        Export a backup first. The <a href="privacy">Privacy Policy</a> covers synced copies.
+    </p>
+</PageShell>

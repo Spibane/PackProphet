@@ -232,6 +232,8 @@ one place that then asks what you meant:
 - Screenshot import is decoded locally. **No image is ever uploaded**
 - The app does not connect to in-game accounts and has no support for doing so
 - Cloud sync is **off until you turn it on**, and encrypted on this device when you do. See below
+- Loading the site sends your IP address to the hosts that serve it, its card data and its card art.
+  The [Privacy Policy](https://packprophet.spibane.com/privacy) names each one
 
 ## Cloud Sync
 
@@ -441,6 +443,7 @@ differently in production. The cost is a native relink on every build.
 | `/resources` | Pack, Wonder and Trade currencies side by side |
 | `/compare` | Compare two collections; shares and swaps between them |
 | `/settings` | Targets, profiles, backup and restore |
+| `/privacy`, `/cookies`, `/terms`, `/refunds` | The site's policies |
 
 ## Tests
 
@@ -471,7 +474,8 @@ re-hashes every precached asset and fails the deploy on a mismatch.
 `.github/workflows/card-data.yml` checks every three hours whether a new card-data release is out.
 If the live site was built against an older one it starts a deploy, which pulls the new set's art
 out of the release archive, so a new set has its pictures on the site within hours and without a
-commit. When the release is newer than the vendored snapshot, and weekly regardless, it also
+commit. It also deploys weekly regardless, so art copied into the site goes once its source has
+dropped it. When the release is newer than the vendored snapshot, and weekly regardless, it also
 refreshes the snapshot, fingerprints cards the table has never seen, and opens one pull request. The pull request body lists
 every set the table still does not cover completely, with counts: a set far short of its card count
 is artwork upstream has not published yet, and a later run picks it up.

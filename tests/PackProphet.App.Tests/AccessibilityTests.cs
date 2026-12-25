@@ -44,7 +44,29 @@ public class AccessibilityTests : AppHost
 
     [Theory]
     [MemberData(nameof(Pages))]
-    public async Task Every_form_control_has_a_name(string typeName)
+    public Task Every_form_control_has_a_name(string typeName) => FormControlsAreNamed(typeName);
+
+    /// <summary>Again with data in it: a per-row input does not exist until there is a row.</summary>
+    [Theory]
+    [MemberData(nameof(Pages))]
+    public Task Every_form_control_has_a_name_with_data(string typeName)
+    {
+        Populate();
+        return FormControlsAreNamed(typeName);
+    }
+
+    [Fact]
+    public async Task Renaming_a_collection_names_its_field()
+    {
+        await ReadyAsync();
+        var page = RenderComponent<PackProphet.Pages.Settings>();
+
+        page.Find("button[aria-label^='Rename ']").Click();
+
+        Assert.NotEmpty(page.FindAll("input[aria-label^='New name for ']"));
+    }
+
+    private async Task FormControlsAreNamed(string typeName)
     {
         await ReadyAsync();
         var page = Page(typeName);

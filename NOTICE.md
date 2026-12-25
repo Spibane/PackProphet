@@ -32,11 +32,12 @@ its place: the only two hosts found with the whole catalogue between them.
 The licences above cover each project's code and data. The artwork itself is © The Pokémon
 Company, Nintendo, Creatures Inc. and GAME FREAK inc., and none of these sources can license it.
 
-Artwork for a set Limitless has not published yet is taken from the
+Artwork for a set released in the last 30 days that Limitless has not published yet is taken from the
 [pokemon-tcg-pocket-database release archive](https://github.com/flibustier/pokemon-tcg-pocket-database/releases)
 at deploy time — the same MIT source as the second row above, and the same artwork, distributed by
 its author as a release asset rather than per file. It is written into the published site and never committed;
-see `tools/vendor-gap-art.py`.
+see `tools/vendor-gap-art.py`. The site is redeployed at least weekly, so a copy goes once the
+archive drops it, Limitless publishes the set, or the 30 days are up.
 
 Card data ultimately originates from **[Limitless TCG](https://pocket.limitlesstcg.com/cards)**,
 from which the datasets above are compiled.
@@ -52,6 +53,7 @@ The Pokémon TCG Pocket deck-share code format was reverse-engineered by
 | Component | Used for | Licence |
 | --- | --- | --- |
 | [jsQR](https://github.com/cozmo/jsQR) 1.4.0, vendored as `wwwroot/js/vendor-jsQR.js` | Reading a deck share code out of an uploaded screenshot | Apache-2.0, © Cosmo Wolfe |
+| [Bootstrap](https://github.com/twbs/bootstrap) 5.3.3, vendored as `wwwroot/lib/bootstrap/dist/css/bootstrap.min.css` | Base styles | MIT, © The Bootstrap Authors |
 | [QRCoder](https://github.com/codebude/QRCoder) | Rendering a deck's share code as a scannable image | MIT, © Raffael Herrmann |
 
 jsQR is vendored rather than fetched from a CDN so the app works offline, and it is loaded only

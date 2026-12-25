@@ -44,6 +44,7 @@ works -- it falls back to the remote chain, which is where it looked before this
 from __future__ import annotations
 
 import argparse
+import datetime
 import io
 import json
 import os
@@ -58,6 +59,10 @@ LIMITLESS = "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket"
 TCGDEX_SERIES = "https://api.tcgdex.net/v2/en/series/tcgp"
 DB_REPO = "flibustier/pokemon-tcg-pocket-database"
 UA = "PackProphet-deploy (+https://packprophet.spibane.com)"
+
+# How long after release a set absent from Limitless still counts as "not published yet". Past
+# that, absent means taken down, and copying the set here would undo the removal.
+GAP_DAYS = 30
 
 
 def log(msg: str) -> None:
@@ -121,7 +126,15 @@ def card_data() -> tuple[dict[str, list[int]], dict[str, set[str]]]:
 
 def published_code(code: str) -> str:
     """How Limitless and TCGdex spell a set code. Mirrors ArtSource.PublishedSetCode."""
-    return {"PROMO-A": "P-A", "PROMO-B": "P-B"}.get(code.upper(), code)
+    promo = code.upper().removeprefix("PROMO-")
+    return f"P-{promo}" if promo != code.upper() else code
+
+
+def recent_sets(sets_by_series: dict[str, list[dict]], today: datetime.date) -> set[str]:
+    """Sets young enough to vendor. One with no release date is left to the remote chain."""
+    cutoff = (today - datetime.timedelta(days=GAP_DAYS)).isoformat()
+    return {s["code"] for series in sets_by_series.values() for s in series
+            if (s.get("releaseDate") or "") >= cutoff}
 
 
 def sets_on_limitless(known: dict[str, list[int]]) -> set[str]:
@@ -299,6 +312,8 @@ def main() -> int:
         # --set is the testing path and says "vendor this whatever upstream has", so it skips the
         # listing rather than being filtered by it.
         have = set() if args.set else sets_on_limitless(known)
+        recent = set() if args.set else recent_sets(
+            get_json(f"{DATA_CDN}/sets.json"), datetime.date.today())
     except (urllib.error.URLError, urllib.error.HTTPError, RuntimeError, ValueError, KeyError) as e:
         warn(f"could not work out which sets are missing ({e}); deploying with no vendored art")
         return 0
@@ -310,10 +325,13 @@ def main() -> int:
         log(f"::error::no such set in the card data: {', '.join(unknown)}")
         return 1
 
-    missing = sorted(args.set) if args.set else sorted(s for s in known if s not in have)
+    missing = sorted(args.set) if args.set else sorted(s for s in recent & known.keys() if s not in have)
+    gone = [] if args.set else sorted(known.keys() - have - recent)
+    if gone:
+        warn(f"not on Limitless and over {GAP_DAYS} days old, so not copied: {', '.join(gone)}")
 
     if not missing:
-        log(f"every one of the {len(known)} sets is on Limitless; nothing to vendor")
+        log("no recent set is missing from Limitless; nothing to vendor")
         # Still written, and written empty: it is the difference between "this deploy vendored
         # nothing" and a manifest that failed to appear, and only one of those is worth a warning
         # in the browser console later.

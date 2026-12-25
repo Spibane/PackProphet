@@ -125,6 +125,7 @@ else
                                 <input type="number" min="0" max="@GameRules.PackPointsCap"
                                        step="@GameRules.PackPointsPerPack"
                                        class="form-control form-control-sm pts-in"
+                                       aria-label="@($"Pack points in {row.Set}")"
                                        value="@row.Balance" @key="(row.Set, _snapped)"
                                        @onchange="e => OnPoints(row.Set, e)" />
                             </td>

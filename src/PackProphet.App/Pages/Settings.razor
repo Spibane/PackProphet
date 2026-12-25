@@ -37,6 +37,7 @@
         @foreach (var (value, label) in Themes)
         {
             <button class="btn @(Session.Theme == value ? "btn-secondary" : "btn-outline-secondary")"
+                    aria-pressed="@Aria.Flag(Session.Theme == value)"
                     @onclick="() => Session.SetThemeAsync(value)">@label</button>
         }
     </div>
@@ -49,6 +50,7 @@
         @foreach (var (value, label) in Skins)
         {
             <button class="btn @(Session.Skin == value ? "btn-secondary" : "btn-outline-secondary")"
+                    aria-pressed="@Aria.Flag(Session.Skin == value)"
                     @onclick="() => Session.SetSkinAsync(value)">@label</button>
         }
     </div>
@@ -147,7 +149,8 @@
                     <span class="avail-chip on">
                         <span class="ttl">@set</span>
                         <span class="small"><PlanSummary Plan="Session.Plan(set)" Foils="@(Session.FoilSets.Contains(set) ? Session.FoilCopiesFor(set) : 0)" /></span>
-                        <button class="chip-link" @onclick="() => ClearOverride(set)">Use Default</button>
+                        <button class="chip-link" aria-label="@($"Use default for {set}")"
+                                @onclick="() => ClearOverride(set)">Use Default</button>
                     </span>
                 }
             </div>
@@ -251,6 +254,7 @@
                         {
                             <div class="input-group input-group-sm" style="max-width:16rem">
                                 <input class="form-control" @bind="_rename" @bind:event="oninput"
+                                       aria-label="New name for @profile.Name"
                                        @onkeydown="e => RenameKey(e, profile.Id)" />
                                 <button class="btn btn-primary" @onclick="() => SaveRename(profile.Id)">
                                     Save
@@ -282,12 +286,15 @@
                                         @onclick="() => Switch(profile.Id)">Switch</button>
                             }
                             <button class="btn btn-sm btn-outline-secondary"
+                                    aria-label="@($"Rename {profile.Name}")"
                                     @onclick="() => StartRename(profile)">Rename</button>
                             <button class="btn btn-sm btn-outline-secondary"
+                                    aria-label="@($"Duplicate {profile.Name}")"
                                     @onclick="() => Duplicate(profile)">Duplicate</button>
                             @if (Session.MultipleProfiles)
                             {
                                 <button class="btn btn-sm btn-outline-danger"
+                                        aria-label="@($"{(_deleting == profile.Id ? "Really delete" : "Delete")} {profile.Name}")"
                                         @onclick="() => Delete(profile)">
                                     @(_deleting == profile.Id ? "Really delete?" : "Delete")
                                 </button>
@@ -339,7 +346,8 @@
                 encryption key, so the server stores only what it cannot read.
             </p>
             <p class="small text-body-secondary">
-                The code cannot be recovered. Write it down.
+                The code cannot be recovered. Write it down. The
+                <a href="privacy">Privacy Policy</a> lists what the server keeps.
             </p>
 
             <div class="d-flex gap-2 flex-wrap mb-3">
@@ -468,7 +476,8 @@
         <button class="btn btn-sm btn-primary" @onclick="Export">Export Backup</button>
         <label class="btn btn-sm btn-outline-primary mb-0">
             Import Backup
-            <InputFile OnChange="Import" style="display:none" accept=".json" />
+            @* Not display:none, which takes it out of the tab order and leaves no keyboard way in. *@
+            <InputFile OnChange="Import" class="visually-hidden" accept=".json" />
         </label>
         <a class="btn btn-sm btn-outline-primary" href="collection/screenshot">
             Import from a Screenshot
@@ -554,6 +563,7 @@
                                 <div>
                                     <strong>@set</strong> using @donor's rates
                                     <button class="btn btn-sm btn-link p-0 align-baseline"
+                                            aria-label="@($"Stop using {donor}'s rates for {set}")"
                                             @onclick="() => Session.SetAssumedRates(set, null)">Stop</button>
                                 </div>
                             }
@@ -605,6 +615,14 @@
 
        The handle rather than a legal name, deliberately and consistently: it is the name on the
        commits, on the domain and on the repository. *@
+    <h2>Policies</h2>
+    <ul class="list-inline small">
+        <li class="list-inline-item"><a href="privacy">Privacy Policy</a></li>
+        <li class="list-inline-item"><a href="cookies">Cookie Policy</a></li>
+        <li class="list-inline-item"><a href="terms">Terms of Service</a></li>
+        <li class="list-inline-item"><a href="refunds">Refund Policy</a></li>
+    </ul>
+
     <h2>Made By</h2>
     <p class="small text-body-secondary">
         Built by <a href="https://github.com/Spibane" target="_blank" rel="noopener">Spibane</a>.

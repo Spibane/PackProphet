@@ -187,6 +187,7 @@ else if (Id is null)
                                 <a class="btn btn-sm btn-outline-primary" href="packs?chase=@list.Id">Rank</a>
                                 <button class="btn btn-sm @(_confirming == list.Id ? "btn-danger" : "btn-outline-danger")"
                                         @onclick="() => ConfirmDelete(list.Id)" aria-live="polite"
+                                        aria-label="@($"{(_confirming == list.Id ? "Really delete" : "Delete")} {list.Name}")"
                                         title="@(_confirming == list.Id ? "Tap again to delete" : "Delete list")">
                                     @(_confirming == list.Id ? "Really?" : "Delete")
                                 </button>
@@ -282,6 +283,7 @@ else if (Id is null)
                                    flag would arm every delete button at once. *@
                                 <button class="btn btn-sm @(_confirming == list.Id ? "btn-danger" : "btn-outline-danger")"
                                         @onclick="() => ConfirmDelete(list.Id)" aria-live="polite"
+                                        aria-label="@($"{(_confirming == list.Id ? "Really delete" : "Delete")} {list.Name}")"
                                         title="@(_confirming == list.Id ? "Tap again to delete" : "Delete list")">
                                     @(_confirming == list.Id ? "Really?" : "Delete")
                                 </button>

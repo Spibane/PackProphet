@@ -44,6 +44,9 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
 
+      - name: Test the art script
+        run: python3 tools/test_vendor_gap_art.py
+
       # The app is served from the root of packprophet.spibane.com, so the base href committed in
       # index.html is already right and nothing rewrites it. It used to be rewritten to /<repo>/,
       # which is what project-page hosting needs and what a custom domain must not have: every

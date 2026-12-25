@@ -91,33 +91,4 @@ public class EveryPageRendersTests : AppHost
         var type = typeof(PackProphet.Services.AppSession).Assembly.GetType(typeName)!;
         return RenderComponent<DynamicComponent>(p => p.Add(c => c.Type, type)).Markup;
     }
-
-    /// <summary>
-    /// A plausible mid-game state: some cards, a couple of logged packs, resources entered, a
-    /// second collection to compare against.
-    /// </summary>
-    private void Populate()
-    {
-        Session.InitAsync().GetAwaiter().GetResult();
-
-        var owned = Session.Index.All.DistinctBy(c => c.OwnershipKey).Take(400).ToArray();
-        foreach (var card in owned.Take(200)) Session.SetCount(card, 1);
-        foreach (var card in owned.Skip(200).Take(50)) Session.SetCount(card, 3);
-
-        // Logged through Mutate, the same way the log screen does it — there is no session method
-        // for this, and inventing one just for a test would put a second path into the app.
-        var parts = Session.Index.OpenablePackKeys.First().Split(':', 2);
-        var keys = owned.Take(5).Select(c => c.OwnershipKey).ToList();
-        Session.Mutate(p => p with
-        {
-            PackLog = [.. p.PackLog,
-                       new PackOpenEvent(DateTimeOffset.Now.AddHours(-2), parts[0], parts[1],
-                                         "Regular Pack", keys)]
-        });
-
-        Session.SetPackResources(packHourglasses: 240, shinedust: 50_000, premium: false);
-        Session.SetPool(trade: false, balance: 3, hourglasses: 24);
-        Session.SetPool(trade: true, balance: 2, hourglasses: 12);
-        Session.CreateProfile("Alt");
-    }
 }

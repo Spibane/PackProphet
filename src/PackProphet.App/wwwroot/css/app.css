@@ -23,7 +23,7 @@
     font-size: 1rem;
 }
 #blazor-error-ui .reload { color: inherit; text-decoration: underline; cursor: pointer; }
-#blazor-error-ui .dismiss { cursor: pointer; float: right; margin-top: -.3rem; font-size: 1.4rem; line-height: 1; }
+#blazor-error-ui .dismiss { border: 0; background: none; color: inherit; cursor: pointer; float: right; margin-top: -.3rem; font-size: 1.4rem; line-height: 1; }
 
 .loading-progress { display: block; position: relative; width: 6rem; height: 6rem; margin: 20dvh auto 1rem; }
 .loading-progress circle {
@@ -150,7 +150,7 @@
 /* The figure in a page bar's sentence that is the one to act on. Accent as ink rather than as a
    fill: it is a word in a line of prose, and a chip in the middle of a sentence reads as a
    control. */
-.page-head .subtitle .short { color: var(--bs-primary); }
+.page-head .subtitle .short { color: var(--pp-accent-ink); }
 
 /* The word that names what the reading after it IS, and the same word as the button that changes
    it: the bar says "Target: everything" and the control beside it says "Target". Quiet, because it
@@ -1016,7 +1016,7 @@ main .page-head .rail-toggle { display: none; }
 }
 /* One figure in accent ink, and only one: it is the answer, and a sentence with four highlighted
    numbers has none. The others are bold, which is enough to find them again. */
-.verdict-lead .says .key { color: var(--bs-primary); }
+.verdict-lead .says .key { color: var(--pp-accent-ink); }
 .verdict-lead .then {
     margin: 8px 0 0;
     max-inline-size: 32rem;
@@ -1123,10 +1123,10 @@ main .page-head .rail-toggle { display: none; }
             color-mix(in srgb, var(--bs-primary) 10%, transparent) 0 4px,
             transparent 4px 8px),
         color-mix(in srgb, var(--bs-primary) 8%, transparent);
-    color: var(--bs-primary);
+    color: var(--pp-accent-ink);
 }
 .box.todo .fig { font-size: 1.6rem; font-weight: 400; line-height: 1; }
-.box.todo .note { color: var(--bs-primary); font-weight: 600; }
+.box.todo .note { color: var(--pp-accent-ink); font-weight: 600; }
 
 /* A rule where the bar would be, so a dead box is visibly the same object as a live one with
    nothing in it rather than a different, emptier thing. */
@@ -1305,7 +1305,7 @@ main .page-head .rail-toggle { display: none; }
     font-variant-numeric: tabular-nums;
     color: var(--bs-secondary-color);
 }
-.offer-hist .axis .mine { color: var(--bs-primary); font-weight: 600; }
+.offer-hist .axis .mine { color: var(--pp-accent-ink); font-weight: 600; }
 
 /* The two outcomes, equally weighted. */
 .offer-commit {
@@ -1438,7 +1438,7 @@ main .page-head .rail-toggle { display: none; }
        cards sit on one line rather than stepping with the length of each name. */
     min-block-size: 2.5em;
 }
-.slot-cap > .nm:hover { color: var(--bs-primary); text-decoration: underline; }
+.slot-cap > .nm:hover { color: var(--pp-accent-ink); text-decoration: underline; }
 .slot-cap > .rr { font-size: .7rem; line-height: 1.25; }
 
 /* reordering a shelf
@@ -1873,7 +1873,7 @@ main > * { flex-shrink: 0; }
     padding-inline-end: .7rem;
     border-inline-end: 1px solid var(--pp-hairline, var(--bs-border-color));
 }
-.app-nav .brand:hover { color: var(--bs-primary); }
+.app-nav .brand:hover { color: var(--pp-accent-ink); }
 .app-nav .brand:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 3px; border-radius: var(--pp-r-xs); }
 
 /* One height for everything in the row. Each control was sizing itself off its own contents, so
@@ -2047,7 +2047,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 /* The one level that gets a tinted surface as well as an edge, because it is the one level that
    means something is broken rather than late. */
 .site-notice.problem {
-    border-inline-start-color: var(--pp-accent-ink, var(--bs-danger));
+    border-inline-start-color: var(--pp-want-ink);
     background: color-mix(in srgb, var(--bs-danger) 9%, var(--bs-body-bg));
 }
 /* Wraps before the action does, so a long sentence on a phone pushes the link to its own line
@@ -2193,10 +2193,17 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 [data-bs-theme="light"], :root:not([data-bs-theme="dark"]) {
     --bs-tertiary-color: rgba(33, 37, 41, .7);
     --pp-want-ink: #c42f3d;
+
+    /* The accent as TEXT. --bs-primary is a fill, and as ink on the rail it measures 3.8:1. Links
+       take the same value, since they sit on the same surfaces. */
+    --pp-accent-ink: #0a58ca;
+    --bs-link-color: #0a58ca;
+    --bs-link-color-rgb: 10, 88, 202;
 }
 
 [data-bs-theme="dark"] {
     --pp-want-ink: #e87b85;
+    --pp-accent-ink: #6ea8fe;
     --bs-tertiary-color: rgba(222, 226, 230, .7);
 }
 
@@ -2663,19 +2670,11 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
     outline-offset: 2px;
 }
 
-/* the accent as ink
+/* Bootstrap's pink is 4.3:1 on paper. The monospace face already says "code". */
+code { color: inherit; }
 
-   --bs-primary is a fill in nine rules and a text or icon colour in six, and one value cannot be
-   both in the dark form: fill-safe under white means 3.4:1 as text on the raised surface, which is
-   under the floor. These six are the text ones, pointed at a value chosen for that job. In the
-   light form the two are the same colour and this rule changes nothing -- it is written for both
-   anyway, so that "which uses are ink" is recorded in one place rather than inferred. */
-[data-pp-skin="paper"] .tab-bar .tab.active,
-[data-pp-skin="paper"] .chip-link,
-[data-pp-skin="paper"] .pin-pack.on,
-[data-pp-skin="paper"] .card-tile .info:hover,
-[data-pp-skin="paper"] .step:hover:not(:disabled),
-[data-pp-skin="paper"] .to-top:hover { color: var(--pp-accent-ink); }
+/* A file input inside a button-shaped label: the input takes the focus, the label shows it. */
+.btn:has(> input[type="file"]:focus-visible) { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 
 /* depth instead of lines
 
@@ -3467,7 +3466,7 @@ summary:hover .fold-hint { border-color: var(--bs-primary); color: var(--bs-body
     background: var(--bs-body-bg); color: var(--bs-body-color);
     font-size: .95rem; line-height: 1; padding: 0; cursor: pointer;
 }
-.step:hover:not(:disabled) { border-color: var(--bs-primary); color: var(--bs-primary); }
+.step:hover:not(:disabled) { border-color: var(--bs-primary); color: var(--pp-accent-ink); }
 .step:disabled { opacity: .35; cursor: default; }
 /* Removing an entry is not the same kind of act as changing a number by one, so it is quieter
    until you are on it and then it is red. */
@@ -3958,7 +3957,7 @@ img[data-state="loading"] ~ .art-wait {
     color: var(--bs-body-color);
     transition: color .08s linear;
 }
-.card-tile .info:hover { color: var(--bs-primary); text-decoration: underline; }
+.card-tile .info:hover { color: var(--pp-accent-ink); text-decoration: underline; }
 .card-tile .info:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 1px; }
 
 /* How many you own: one badge, on the art, at every width.
@@ -4541,7 +4540,7 @@ img[data-state="loading"] ~ .art-wait {
 }
 /* The one tinted thing on the button. The label carries the meaning and the accent points at it;
    a tinted label as well would make the whole control compete with the commit button downstream. */
-.shot-open .ico { display: flex; flex: none; color: var(--bs-primary); }
+.shot-open .ico { display: flex; flex: none; color: var(--pp-accent-ink); }
 .shot-open:hover { background: var(--bs-secondary-bg); }
 .shot-open:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 
@@ -4641,7 +4640,7 @@ img[data-state="loading"] ~ .art-wait {
     padding: 0;
 }
 .pin-pack:hover { color: var(--bs-body-color); }
-.pin-pack.on { color: var(--bs-primary); }
+.pin-pack.on { color: var(--pp-accent-ink); }
 .pin-pack:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 1px; }
 
 .pack-choice {
@@ -4872,7 +4871,7 @@ tr.row-best {
 /* The open tab: accent ink and an accent rule along its foot, which is the edge the panel hangs
    from. The one tinted thing in the bar, as the icon is on the log screen's handles. */
 .tool-tab[aria-selected="true"] {
-    color: var(--bs-primary);
+    color: var(--pp-accent-ink);
     background: var(--bs-body-bg);
     box-shadow: inset 0 -2px 0 var(--bs-primary);
 }
@@ -6070,7 +6069,7 @@ tr.row-best {
 }
 .chip-link {
     border: 0; background: none; padding: 0;
-    color: var(--bs-primary); text-transform: none; letter-spacing: 0;
+    color: var(--bs-link-color); text-transform: none; letter-spacing: 0;
     font-size: .85rem; text-decoration: underline; cursor: pointer;
 }
 
@@ -6120,9 +6119,10 @@ tr.row-best {
 
 /* A pack that is listed but excluded from the estimate: off sale, or with no published rates.
    Dimmed rather than hidden — it is still the answer to "which pack has this card", and its
-   badge says why it is not counted. */
-.pack-row-muted td { opacity: .68; }
-.pack-row-muted .badge { opacity: 1; }
+   badge says why it is not counted. By colour, not opacity: fading the cell took its text and its
+   buttons down to 3:1. */
+.pack-row-muted td { color: var(--bs-secondary-color); }
+.pack-row-muted .pack-thumb { opacity: .68; }
 
 /* The one paragraph on a page that has to be read before the controls below it. Sized up and in
    the body colour rather than the secondary one, because it is the page's own claim about why it
@@ -6491,7 +6491,7 @@ tr.row-best {
        push the rarity line and everything under it out of step with the panel beside it. */
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
-.set-panel .p-say .key { color: var(--pp-accent-ink, var(--bs-primary)); font-weight: 700; }
+.set-panel .p-say .key { color: var(--pp-accent-ink); font-weight: 700; }
 
 /* One line. Three rungs at most are named, so this cannot wrap — what is left at the top of the
    ladder is the part that decides whether a set is nearly done, and it reads first. */
@@ -6589,7 +6589,7 @@ tr.row-best {
     font-size: .85rem; color: inherit; text-decoration: none;
 }
 .set-panel .miss-row:first-of-type { border-top: 0; }
-.set-panel .miss-row:hover { color: var(--bs-primary); }
+.set-panel .miss-row:hover { color: var(--pp-accent-ink); }
 .set-panel .miss-row:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 .set-panel .miss-art { flex: none; inline-size: 24px; block-size: 33px; border-radius: var(--pp-r-xs); }
 .set-panel .miss-row .nm { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6635,10 +6635,10 @@ tr.row-best {
 
    A blocked row is dimmed rather than hidden: naming the gate is the answer, and a target that
    vanished would read as a bug. Dimmed, though, because the page is asking "what next" and the
-   answer can only be a row you can act on. */
+   answer can only be a row you can act on. By colour, for the reason .pack-row-muted is. */
 
-.trade-blocked td { opacity: .62; }
-.trade-blocked .glyphs { opacity: .8; }
+.trade-blocked td { color: var(--bs-secondary-color); }
+.trade-blocked a { color: inherit; }
 
 
 /* in-game wishlist
@@ -6706,7 +6706,7 @@ tr.row-best {
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .tab-bar .tab .ico { display: flex; }
-.tab-bar .tab.active { color: var(--bs-primary); font-weight: 600; }
+.tab-bar .tab.active { color: var(--pp-accent-ink); font-weight: 600; }
 .tab-bar .tab:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: -3px; }
 
 /* The one tab that writes something rather than going somewhere, and the one used many times in a
@@ -6873,7 +6873,7 @@ tr.row-best {
     background: var(--bs-tertiary-bg); color: var(--bs-body-color);
     font-size: .95rem; font-weight: 600;
 }
-.nav-more-daily > svg { flex: none; color: var(--bs-primary); }
+.nav-more-daily > svg { flex: none; color: var(--pp-accent-ink); }
 .nav-more-daily:hover:not(:disabled) { background: var(--bs-secondary-bg); }
 .nav-more-daily:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 /* Spent for the day. Still readable -- it is the thing telling you the day is already credited,
@@ -7092,7 +7092,7 @@ body:has(.nav-more:popover-open) .nav-more-scrim {
     box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
 }
 .to-top.on { display: flex; }
-.to-top:hover { border-color: var(--bs-primary); color: var(--bs-primary); }
+.to-top:hover { border-color: var(--bs-primary); color: var(--pp-accent-ink); }
 .to-top:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
 
 /* Above the tab bar, which is fixed to the bottom edge at these widths. */

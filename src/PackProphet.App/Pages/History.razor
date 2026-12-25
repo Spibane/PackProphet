@@ -497,7 +497,8 @@ else
                             </td>
                             <td class="text-end">
                                 <button class="btn btn-sm @(_confirming == entry ? "btn-danger" : "btn-outline-danger") py-0 px-2"
-                                        @onclick="() => ConfirmDelete(entry)" aria-live="polite">
+                                        @onclick="() => ConfirmDelete(entry)" aria-live="polite"
+                                        aria-label="@($"{(_confirming == entry ? "Really delete" : "Delete")} {Session.PackLabel($"{entry.Set}:{entry.Pack}")}, {entry.At.ToLocalTime():d MMM yyyy}")">
                                     @(_confirming == entry ? "Really?" : "Delete")
                                 </button>
                             </td>

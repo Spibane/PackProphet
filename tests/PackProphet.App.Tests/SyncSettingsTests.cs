@@ -421,6 +421,20 @@ public class SyncFailureTests : AppHost
     }
 
     [Fact]
+    public async Task A_device_that_never_paired_is_given_no_id()
+    {
+        var store = JSInterop.SetupModule("./js/store.js");
+        store.Mode = JSRuntimeMode.Loose;
+
+        await Services.GetRequiredService<SyncService>().InitAsync();
+
+        Assert.DoesNotContain(store.Invocations["save"],
+            i => i.Arguments[0] as string == "packprophet.sync.device");
+        Assert.Contains(store.Invocations["remove"],
+            i => i.Arguments[0] as string == "packprophet.sync.device");
+    }
+
+    [Fact]
     public async Task Syncing_while_unpaired_does_nothing_at_all()
     {
         await ReadyAsync();

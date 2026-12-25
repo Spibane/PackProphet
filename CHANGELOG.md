@@ -364,6 +364,19 @@ until then the minor number tracks the roadmap phase.
   fetching a new worker and that worker's list of files, and the list came from the browser's
   cache, four hours old, so every new file failed against it and the old version stayed however
   often the page was refreshed. The list is now always fetched fresh
+- **A privacy policy, cookie policy, terms and refund policy**, at `/privacy`, `/cookies`, `/terms`
+  and `/refunds`, linked from Settings and from the point where sync is turned on
+- **A device that never syncs is no longer given an ID.** Every first visit wrote a random install ID
+  that only sync uses. It is made at pairing now, removed on unpairing, and cleared from browsers that
+  were given one without needing it
+- **Text that was too faint to read is not.** Rows for a trade or a pack you cannot use were faded
+  with opacity, which took their text and buttons as low as 2.8:1, and the slate palette used its fill
+  blue as text. Both now clear 4.5:1 in all four palettes. Import Backup can be reached from the
+  keyboard, and the unnamed fields and the per-row Delete buttons say what they belong to
+- **Art taken down at its source is no longer copied here.** The deploy read any set missing from
+  Limitless as not published yet and hosted a copy. It now does that only within 30 days of a set's
+  release, and the site is redeployed weekly so a copy cannot outlive its source for long. PROMO-C
+  was being hosted for no reason: Limitless has it, under a name the script did not know
 
 ### v0.7.0 - 2026-09-01
 

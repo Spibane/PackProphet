@@ -139,8 +139,6 @@ public sealed class SyncService : IAsyncDisposable
 
     public event Action? Changed;
 
-    private string _device = "";
-
     /// <summary>
     /// Pick up an existing pairing and sync once. Safe to call from more than one page.
     /// </summary>
@@ -164,11 +162,16 @@ public sealed class SyncService : IAsyncDisposable
         // silent, total and pushed to every other device.
         await _session.InitAsync();
 
-        _device = await DeviceIdAsync();
         _session.Changed += OnLocalChange;
 
         var saved = PairingCode.TryParse(await _store.GetAsync(CodeKey));
-        if (saved is null) return;
+        if (saved is null)
+        {
+            // An id for an install that syncs nothing is an id nobody needs. Earlier versions made
+            // one on every first visit.
+            await _store.RemoveAsync(DeviceKey);
+            return;
+        }
 
         Code = saved;
         _ancestor = StateSerializer.Deserialize(await _store.GetAsync(BaseKey));
@@ -200,7 +203,7 @@ public sealed class SyncService : IAsyncDisposable
 
             var state = _session.State;
             var result = await _transport.PushAsync(
-                keys, await _crypto.SealAsync(StateSerializer.Serialize(state)), _device, null);
+                keys, await _crypto.SealAsync(StateSerializer.Serialize(state)), await DeviceIdAsync(), null);
 
             if (result.Outcome != PushOutcome.Stored)
             {
@@ -341,6 +344,7 @@ public sealed class SyncService : IAsyncDisposable
             await _store.RemoveAsync(CodeKey);
             await _store.RemoveAsync(BaseKey);
             await _store.RemoveAsync(VersionKey);
+            await _store.RemoveAsync(DeviceKey);
 
             _keys = null;
             _ancestor = null;
@@ -591,7 +595,7 @@ public sealed class SyncService : IAsyncDisposable
     private async Task<PushResult> PushAsync(AppState state, long? expectedVersion)
     {
         var sealedState = await _crypto.SealAsync(StateSerializer.Serialize(state));
-        var result = await _transport.PushAsync(_keys!, sealedState, _device, expectedVersion);
+        var result = await _transport.PushAsync(_keys!, sealedState, await DeviceIdAsync(), expectedVersion);
 
         if (result.Outcome == PushOutcome.Stored) await RememberAsync(state, result.Version);
 

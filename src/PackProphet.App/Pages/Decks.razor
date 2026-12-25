@@ -183,6 +183,7 @@ else
                                 <a class="btn btn-sm btn-outline-secondary" href="decks/@deck.Id">Open</a>
                                 <button class="btn btn-sm @(_confirming == deck.Id ? "btn-danger" : "btn-outline-danger")"
                                         @onclick="() => ConfirmDelete(deck.Id)" aria-live="polite"
+                                        aria-label="@($"{(_confirming == deck.Id ? "Really delete" : "Delete")} {deck.Name}")"
                                         title="@(_confirming == deck.Id ? "Tap again to delete" : "Delete deck")">
                                     @(_confirming == deck.Id ? "Really?" : "Delete")
                                 </button>
@@ -282,6 +283,7 @@ else
                                    flag would arm every delete button at once. *@
                                 <button class="btn btn-sm @(_confirming == deck.Id ? "btn-danger" : "btn-outline-danger")"
                                         @onclick="() => ConfirmDelete(deck.Id)" aria-live="polite"
+                                        aria-label="@($"{(_confirming == deck.Id ? "Really delete" : "Delete")} {deck.Name}")"
                                         title="@(_confirming == deck.Id ? "Tap again to delete" : "Delete deck")">
                                     @(_confirming == deck.Id ? "Really?" : "Delete")
                                 </button>
